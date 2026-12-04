@@ -112,9 +112,9 @@ final class OrbitalSelector extends FrameLayout implements Choreographer.FrameCa
 
         orbit=new OrbitStage(c,initial);
         column.addView(orbit,new LinearLayout.LayoutParams(-1,0,1));
-        TextView current=label(c,"↕  DESLIZE SUAVEMENTE   ·   TOQUE PARA SELECIONAR",10,OrbitalMaterial.MUTED);
+        TextView current=label(c,"Deslize para percorrer as opções",13,OrbitalMaterial.MUTED);
         current.setGravity(Gravity.CENTER);
-        current.setLetterSpacing(.07f);
+        current.setTypeface(NoiseTypography.regular(c));
         column.addView(current,new LinearLayout.LayoutParams(-1,dp(32)));
         continueButton=label(c,"Selecionar "+names[orbit.selected()],16,EditorTheme.INK);
         continueButton.setTypeface(NoiseTypography.bold(c));
@@ -168,7 +168,7 @@ final class OrbitalSelector extends FrameLayout implements Choreographer.FrameCa
             effects?GradientDrawable.Orientation.LEFT_RIGHT:GradientDrawable.Orientation.RIGHT_LEFT,
             // Screen-wide feather. An opaque panel underneath would give this
             // a hard rectangular seam even if the background itself fades.
-            new int[]{0xf0190b2b,0xdb30144e,0xad432269,0x70322143,0x0009070e});
+            new int[]{0xf01a1820,0xdb25232d,0xa1322d3b,0x5426232d,0x00100f14});
         gradient.setGradientType(GradientDrawable.LINEAR_GRADIENT);
         edgeFeather.setBackground(gradient);
         headerTitle.setGravity(effects?Gravity.LEFT:Gravity.RIGHT);
@@ -245,7 +245,7 @@ final class OrbitalSelector extends FrameLayout implements Choreographer.FrameCa
         closing=false;revealFraction=1f;
         targetX=0f;
         targetAlpha=1f;
-        targetScrim=.75f;
+        targetScrim=.61f;
         targetFeather=.96f;
         targetScale=1f;
         requestMotion();
@@ -485,11 +485,11 @@ final class OrbitalSelector extends FrameLayout implements Choreographer.FrameCa
             path.close();
             // Premultiplied alpha: a neighboring icon gains its highlight
             // as it approaches center, while the previous fades out.
-            p.setColor(Color.argb(Math.round(145f*strength),116,102,140));
+            p.setColor(Color.argb(Math.round(103f*strength),116,102,140));
             canvas.drawPath(path,p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(scale*1.2f);
-            p.setColor(Color.argb(Math.round(237f*strength),
+            p.setColor(Color.argb(Math.round(150f*strength),
                 250,245,252));
             canvas.drawPath(path,p);
             p.setStrokeWidth(scale*.75f);
@@ -514,8 +514,8 @@ final class OrbitalSelector extends FrameLayout implements Choreographer.FrameCa
         private final LinearLayout[] rows=new LinearLayout[names.length];
         private final IconArt[] pictograms=new IconArt[names.length];
         private final int[] toolColors={
-            0xffb873ff,0xffffa05d,0xff5bd8ed,0xffff678f,
-            0xffd58aff,0xff7eafff,0xff53e5b9,0xffffd875
+            0xffd1bedf,0xffdabfa8,0xffa4bec5,0xffcfadc2,
+            0xffc5b7d6,0xffacbbd3,0xffb2c7bd,0xffd4c4ad
         };
         private int interpolate(int a,int b,float t){
             return Color.rgb(Math.round(Color.red(a)*(1-t)+Color.red(b)*t),
@@ -598,7 +598,7 @@ final class OrbitalSelector extends FrameLayout implements Choreographer.FrameCa
             // without throwing most of the outer rim beyond the display.
             radius=Math.max(dp(175),Math.min(dp(235),w*.68f));
             halo=new RadialGradient(arcX(0f),arcY(0f),dp(96),
-                new int[]{0x42d8b4f8,0x1b843bb7,0x00843bb7},null,Shader.TileMode.CLAMP);
+                new int[]{0x23d8b4f8,0x10675b75,0x00675b75},null,Shader.TileMode.CLAMP);
             render();
         }
         private float arcX(float theta){

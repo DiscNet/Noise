@@ -468,7 +468,14 @@ public class NoiseSmokeTest extends Instrumentation {
                     if(styled.getPixel(x,y)!=baseline.getPixel(x,y))diff++;
                 require(diff>70,"Grain-free retro film still changes real GPU pixels");
                 photo.recycle();styled.recycle();baseline.recycle();
-                Bitmap editorPhoto=scene();
+                verifyLightDiffusion();
+                // Public-domain portrait of Grace Hopper by James S. Davis, U.S. Navy,
+                // NH 96919-KN. JPEG from Matplotlib's sample_data; installed only in the test APK.
+                Bitmap editorPhoto;
+                try(InputStream photoFile=getContext().getAssets().open("grace_hopper.jpg")){
+                    editorPhoto=BitmapFactory.decodeStream(photoFile);
+                }
+                require(editorPhoto!=null,"Real photographic fixture decodes");
                 runOnMainSync(()->activity.setImage(editorPhoto));
                 waitForIdleSync();
                 SystemClock.sleep(350);
@@ -476,7 +483,12 @@ public class NoiseSmokeTest extends Instrumentation {
                 require(visiblePanel.handle.isShown()
                     && visiblePanel.handle.getText().toString().equals(AdjustmentSpec.CATEGORIES[visiblePanel.category]),
                     "Editor identifies the active adjustments above the scrollable controls");
+                verifyEditorOptics(activity);
                 saveScreenshot("noise-panel.png");
+                runOnMainSync(()->{activity.effectChosen(2);activity.begin();activity.change(10,.85f);activity.end();});
+                waitForIdleSync();
+                require(visiblePanel.handle.getText().toString().equals("Glow"),"Effects open directly from the category bar");
+                saveScreenshot("noise-effects.png");
                 result.putString("stream","NOISE_SMOKE_OK: V1.30.2 targeted GPU and noise-free presets\n");
                 finish(Activity.RESULT_OK,result);
                 return;
@@ -1711,6 +1723,71 @@ public class NoiseSmokeTest extends Instrumentation {
             runOnMainSync(()->{holder.removeView(viewer[0]);viewer[0].close();});
             media.close();
         }
+    }
+    private void verifyLightDiffusion() throws Exception {
+        stage("GPU: light diffusion, colored backscatter and original bypass");
+        Bitmap source=Bitmap.createBitmap(96,96,Bitmap.Config.ARGB_8888);
+        source.eraseColor(Color.rgb(12,12,12));
+        Paint white=new Paint();
+        white.setColor(Color.WHITE);
+        new Canvas(source).drawRect(48,20,76,76,white);
+        EditorDocument recipe=new EditorDocument();
+        recipe.values[67]=1f;
+        Bitmap halo=GpuExporter.render(getTargetContext(),source,recipe.gpu(false));
+        int near=halo.getPixel(46,48);
+        require(Color.red(near)>Color.blue(near)+6,"Halation casts warm light onto the dark side of a bright edge");
+        closeColor(halo.getPixel(15,48),source.getPixel(15,48),"Far shadows remain neutral");
+        recipe.values[67]=0f;
+        recipe.values[10]=1.3f;
+        recipe.values[58]=.7f;
+        Bitmap glow=GpuExporter.render(getTargetContext(),source,recipe.gpu(false));
+        require(Color.red(glow.getPixel(46,48))>Color.red(glow.getPixel(20,48))+8,
+            "Bloom concentrates light near its emitter");
+        Bitmap bypass=GpuExporter.render(getTargetContext(),source,recipe.gpu(true));
+        closeColor(bypass.getPixel(46,48),source.getPixel(46,48),"Compare bypasses optical effects");
+        for(Bitmap image:new Bitmap[]{source,halo,glow,bypass})image.recycle();
+    }
+
+    private Bitmap previewPixels(EditorSurface preview) throws Exception {
+        Bitmap bitmap=Bitmap.createBitmap(preview.getWidth(),preview.getHeight(),Bitmap.Config.ARGB_8888);
+        java.util.concurrent.CountDownLatch done=new java.util.concurrent.CountDownLatch(1);
+        int[] code={-1};
+        PixelCopy.request(preview,bitmap,result->{code[0]=result;done.countDown();},
+            new Handler(Looper.getMainLooper()));
+        require(done.await(5,java.util.concurrent.TimeUnit.SECONDS)&&code[0]==PixelCopy.SUCCESS,
+            "Read the actual GL preview for material checks");
+        return bitmap;
+    }
+
+    private void verifyEditorOptics(MainActivity activity) throws Exception {
+        stage("GPU: glass changes only the floating proof controls");
+        EditorSurface surface=(EditorSurface)field(activity,"preview");
+        TextView compare=(TextView)field(activity,"compareControl");
+        Rect tray=new Rect((Rect)field(surface,"glassBounds"));
+        require(!tray.isEmpty(),"The capsule bounds match the native controls");
+        Bitmap withGlass=previewPixels(surface);
+        long frame=surface.frameCount;
+        runOnMainSync(()->surface.glassBounds(new Rect()));
+        long deadline=SystemClock.uptimeMillis()+5000;
+        while(surface.frameCount<=frame&&SystemClock.uptimeMillis()<deadline)SystemClock.sleep(15);
+        SystemClock.sleep(120);
+        Bitmap withoutGlass=previewPixels(surface);
+        int changed=0,samples=0;
+        for(int y=tray.centerY()-tray.height()/5;y<tray.centerY()+tray.height()/5;y+=5){
+            for(int x=tray.left+tray.height()/2;x<tray.right-tray.height()/2;x+=5){
+                samples++;
+                if(withGlass.getPixel(x,y)!=withoutGlass.getPixel(x,y))changed++;
+            }
+        }
+        require(samples>0&&changed>samples*.75,"Glass samples and transforms the photo underneath the native controls");
+        closeColor(withGlass.getPixel(surface.getWidth()/2,surface.getHeight()/3),
+            withoutGlass.getPixel(surface.getWidth()/2,surface.getHeight()/3),"Outside the tray the preview is untouched");
+        withGlass.recycle();withoutGlass.recycle();
+        runOnMainSync(()->{surface.glassBounds(tray);compare.performClick();});
+        require(compare.isSelected(),"Accessible compare control shows the original");
+        runOnMainSync(compare::performClick);
+        require(!compare.isSelected(),"The second tap restores editing");
+        waitForIdleSync();
     }
     private void saveScreenshot(String name)throws Exception{
         Bitmap shot=getUiAutomation().takeScreenshot();require(shot!=null,"Screenshot");try(FileOutputStream out=new FileOutputStream(new File(getTargetContext().getFilesDir(),name))){shot.compress(Bitmap.CompressFormat.PNG,100,out);}shot.recycle();

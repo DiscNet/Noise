@@ -18,7 +18,7 @@ final class EditorWorkspace extends ViewGroup {
     int sheetHeight(){return panel.getHeight();}
     void setSheetResizeEnabled(boolean enabled){sheetResizeEnabled=enabled;}
     boolean isSheetResizeEnabled(){return sheetResizeEnabled;}
-    private int maxSheet(){int available=Math.max(1,getHeight()-EditorTheme.dp(getContext(),86));
+    private int maxSheet(){int available=Math.max(1,getHeight()-toolbar.getMeasuredHeight()-categories.getMeasuredHeight());
         return Math.max(EditorTheme.dp(getContext(),48),available-EditorTheme.dp(getContext(),150));}
     void resizeSheet(int height){
         if(!sheetResizeEnabled)return;
@@ -39,7 +39,7 @@ final class EditorWorkspace extends ViewGroup {
     }
     boolean landscape(){return getWidth()>getHeight()*1.15f;}
     private void exact(View v,int w,int h){v.measure(MeasureSpec.makeMeasureSpec(Math.max(0,w),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(Math.max(0,h),MeasureSpec.EXACTLY));}
-    @Override protected void onMeasure(int ws,int hs){int w=MeasureSpec.getSize(ws),h=MeasureSpec.getSize(hs),head=EditorTheme.dp(getContext(),52),nav=fullscreen?0:EditorTheme.dp(getContext(),34);setMeasuredDimension(w,h);exact(toolbar,w,head);
+    @Override protected void onMeasure(int ws,int hs){int w=MeasureSpec.getSize(ws),h=MeasureSpec.getSize(hs),head=EditorTheme.dp(getContext(),56),nav=fullscreen?0:EditorTheme.dp(getContext(),50);setMeasuredDimension(w,h);exact(toolbar,w,head);
         int available=Math.max(0,h-head-nav);boolean wide=w>h*1.15f;
         if(fullscreen){exact(stage,w,available);exact(panel,0,0);}
         else if(wide){int pw=Math.min(EditorTheme.dp(getContext(),380),Math.round(w*.46f));exact(stage,w-pw,available);exact(panel,pw,available);}
@@ -47,7 +47,7 @@ final class EditorWorkspace extends ViewGroup {
             int minPreview=Math.min(available,EditorTheme.dp(getContext(),150));
             int maxPanel=Math.max(EditorTheme.dp(getContext(),48),available-minPreview);
             int ph=Math.max(EditorTheme.dp(getContext(),48),Math.min(
-                sheetTouched?panelHeight:Math.min(EditorTheme.dp(getContext(),330),Math.round(available*.51f)),
+                sheetTouched?panelHeight:Math.min(EditorTheme.dp(getContext(),246*getResources().getConfiguration().fontScale),Math.round(available*.45f)),
                 maxPanel));
             exact(panel,w,ph);exact(stage,w,available-ph);
         }

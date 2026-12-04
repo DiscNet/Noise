@@ -22,10 +22,10 @@ final class LiquidSelectorLayer {
         density=context.getResources().getDisplayMetrics().density;
         fill.setStyle(Paint.Style.FILL);
         softEdge.setStyle(Paint.Style.STROKE);
-        softEdge.setStrokeWidth(3.1f*density);
+        softEdge.setStrokeWidth(1.8f*density);
         softEdge.setStrokeJoin(Paint.Join.ROUND);
         outline.setStyle(Paint.Style.STROKE);
-        outline.setStrokeWidth(1.05f*density);
+        outline.setStrokeWidth(.8f*density);
         outline.setStrokeCap(Paint.Cap.ROUND);
         outline.setStrokeJoin(Paint.Join.ROUND);
         sheen.setStyle(Paint.Style.STROKE);
@@ -88,11 +88,11 @@ final class LiquidSelectorLayer {
         int save=canvas.save();
         canvas.translate(ax,ay);
         canvas.rotate((float)Math.toDegrees(Math.atan2(dy,dx)));
-        fill.setColor(Color.argb(Math.round(alpha*.91f),87,35,145));
+        fill.setColor(Color.argb(Math.round(alpha*.91f),90,79,104));
         canvas.drawPath(field,fill);
-        softEdge.setColor(Color.argb(Math.round(alpha*.31f),255,252,255));
+        softEdge.setColor(Color.argb(Math.round(alpha*.16f),255,252,255));
         canvas.drawPath(field,softEdge);
-        outline.setColor(Color.argb(alpha,255,255,255));
+        outline.setColor(Color.argb(Math.round(alpha*.55f),233,226,240));
         canvas.drawPath(field,outline);
         sheen.setColor(Color.argb(Math.round(alpha*.45f),248,234,255));
         canvas.drawLine(ra*.30f,-ra*.82f,neckX,-halfNeck*.96f,sheen);

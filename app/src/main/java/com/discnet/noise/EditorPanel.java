@@ -8,14 +8,15 @@ import android.widget.*;
 
 /** Contextual tools only; the document remains the sole owner of values. */
 final class EditorPanel extends LinearLayout {
-    interface Host extends PrecisionControl.Listener {EditorDocument document();void action(String action);void updated();void openEffects();}
+    interface Host extends PrecisionControl.Listener {EditorDocument document();void action(String action);void updated();void openEffects();void effectChosen(int index);}
     final TextView handle;
     final ScrollView scroll;
     private final LinearLayout controls;
     private final Host host;
     private final PrecisionControl[] rows=new PrecisionControl[AdjustmentSpec.COUNT];
     int category,effect;
-    private final boolean[] advancedExpanded={false,false,false};
+    private final int[] parameterIndex=new int[3+AdjustmentSpec.EFFECTS.length];
+    private final TextView chooseEffect;
     private boolean resizeEnabled;
     void panelResizeEnabled(boolean enabled){
         resizeEnabled=enabled;
@@ -33,7 +34,10 @@ final class EditorPanel extends LinearLayout {
         if (arrow != null) arrow.setBounds(0, 0, dp(20), dp(20));
         handle.setCompoundDrawablesRelative(null, null, arrow, null);
     }
-    EditorPanel(Context c,Host host){super(c);this.host=host;setOrientation(VERTICAL);setBackground(EditorTheme.surface(c,10));
+    EditorPanel(Context c,Host host){super(c);this.host=host;setOrientation(VERTICAL);setBackgroundColor(EditorTheme.SURFACE);
+        LinearLayout heading=new LinearLayout(c);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        addView(heading,new LayoutParams(-1,-2));
         handle=new TextView(c);
         handle.setTypeface(NoiseTypography.bold(c));
         handle.setTextColor(EditorTheme.INK);
@@ -42,7 +46,27 @@ final class EditorPanel extends LinearLayout {
         handle.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         handle.setPadding(dp(20),dp(4),dp(20),dp(4));
         handle.setMinHeight(dp(48));
-        addView(handle,new LayoutParams(-1,-2));
+        heading.addView(handle,new LayoutParams(0,-2,1));
+        chooseEffect=new TextView(c);
+        chooseEffect.setText("Trocar efeito");
+        chooseEffect.setTypeface(NoiseTypography.medium(c));
+        chooseEffect.setTextColor(EditorTheme.ACCENT);
+        chooseEffect.setTextSize(14);
+        chooseEffect.setGravity(Gravity.CENTER);
+        chooseEffect.setMinHeight(dp(48));
+        chooseEffect.setPadding(dp(12),0,dp(16),0);
+        chooseEffect.setFocusable(true);
+        chooseEffect.setBackground(EditorTheme.touchSurface(c,EditorTheme.SURFACE,12));
+        chooseEffect.setOnClickListener(v->{
+            PopupMenu menu=new PopupMenu(c,chooseEffect);
+            for(int i=0;i<AdjustmentSpec.EFFECTS.length;i++){
+                menu.getMenu().add(0,i,i,AdjustmentSpec.EFFECTS[i]).setCheckable(true).setChecked(i==effect);
+            }
+            menu.setOnMenuItemClickListener(item->{host.effectChosen(item.getItemId());return true;});
+            menu.show();
+        });
+        heading.addView(chooseEffect,new LayoutParams(-2,-2));
+        chooseEffect.setVisibility(GONE);
         scroll=new ScrollView(c);scroll.setFillViewport(false);scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false);scroll.setSmoothScrollingEnabled(true);
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
@@ -69,7 +93,7 @@ final class EditorPanel extends LinearLayout {
     }
     private boolean colorHit(View view,int x,int y){
         if(!view.isShown())return false;
-        if(view instanceof ColorWheelControl||view instanceof ColorCurveControl){
+        if(view instanceof ColorWheelControl||view instanceof ColorCurveControl||view instanceof HorizontalScrollView){
             android.graphics.Rect rect=new android.graphics.Rect();
             if(!view.getGlobalVisibleRect(rect))return false;
             rect.inset(-dp(8),-dp(8));
@@ -91,45 +115,9 @@ final class EditorPanel extends LinearLayout {
     void rebuild(){
         int scrollY=scroll.getScrollY();
         controls.removeAllViews();updateHandle();EditorDocument d=host.document();
-        String description=category==0?"Iluminação e contraste":category==1?"Cores e tons":
-            category==2?"Textura e definição":category==3?"Efeitos ajustáveis e combináveis":
-            category==4?"Padrões e paletas":category==5?"Arte em caracteres":"Transformação e projetos";
-        TextView sub=new TextView(getContext());
-        sub.setText(description);
-        sub.setTextColor(EditorTheme.MUTED);
-        sub.setTypeface(NoiseTypography.regular(getContext()));
-        sub.setTextSize(14);
-        sub.setPadding(dp(8),0,dp(8),dp(8));
-        controls.addView(sub,new LayoutParams(-1,-2));
+        chooseEffect.setVisibility(category==3?VISIBLE:GONE);
         if(category<3){
-            int[] ids=AdjustmentSpec.BASIC[category];
-            int essential=category==0?Math.min(ids.length,6):Math.min(ids.length,4);
-            for(int i=0;i<essential;i++)add(ids[i]);
-            if(essential<ids.length){
-                TextView expand=new TextView(getContext());
-                expand.setText((advancedExpanded[category]?"⌄  ":"›  ")+"Ajustes avançados  ·  "+(ids.length-essential));
-                expand.setFocusable(true);expand.setTextSize(14);expand.setTypeface(NoiseTypography.medium(getContext()));
-                expand.setTextColor(EditorTheme.LIME);expand.setGravity(Gravity.CENTER_VERTICAL);
-                expand.setPadding(dp(12),0,dp(12),0);
-                expand.setBackground(EditorTheme.touchSurface(getContext(),EditorTheme.RAISED,7));
-                LayoutParams ep=new LayoutParams(-1,dp(48));ep.bottomMargin=dp(7);
-                controls.addView(expand,ep);
-                LinearLayout extras=new LinearLayout(getContext());extras.setOrientation(VERTICAL);
-                extras.setVisibility(advancedExpanded[category]?View.VISIBLE:View.GONE);
-                controls.addView(extras,new LayoutParams(-1,-2));
-                for(int i=essential;i<ids.length;i++)addTo(ids[i],extras);
-                final int group=category;
-                expand.setOnClickListener(v->{
-                    advancedExpanded[group]=!advancedExpanded[group];
-                    expand.setText((advancedExpanded[group]?"⌄  ":"›  ")+"Ajustes avançados  ·  "+(ids.length-essential));
-                    extras.setVisibility(advancedExpanded[group]?View.VISIBLE:View.GONE);
-                    // Expand with a short layout transition; no GPU render is triggered.
-                });
-                android.animation.LayoutTransition transition=new android.animation.LayoutTransition();
-                transition.setDuration(190);
-                extras.setLayoutTransition(transition);
-                controls.setLayoutTransition(transition);
-            }
+            parameterPicker(AdjustmentSpec.BASIC[category],category);
             if(category==1){
                 choices(new String[]{"Cores naturais","Inversão de cores"},d.invert?1:0,
                     selected->change(()->{d.invert=selected==1;rebuild();}));
@@ -138,14 +126,7 @@ final class EditorPanel extends LinearLayout {
             if(category==2)choices(new String[]{"Grão monocromático","Grão colorido"},
                 d.grainColored?1:0,selected->change(()->{d.grainColored=selected==1;rebuild();}));
         }else if(category==3){
-            TextView gestureHint=new TextView(getContext());
-            gestureHint.setText("Borda esquerda → deslize para abrir a roda de efeitos");
-            gestureHint.setTextSize(12);
-            gestureHint.setTextColor(EditorTheme.MUTED);
-            gestureHint.setTypeface(NoiseTypography.medium(getContext()));
-            gestureHint.setPadding(dp(8),dp(8),dp(8),dp(16));
-            controls.addView(gestureHint,new LayoutParams(-1,-2));
-            int[] ids=AdjustmentSpec.EFFECT_PARAMS[effect];for(int i:ids)add(i);
+            parameterPicker(AdjustmentSpec.EFFECT_PARAMS[effect],3+effect);
         }else if(category==4){
             choices(new String[]{"Neon","Bayer 4×4","Threshold"},d.ditherMethod,n->change(()->{d.ditherMethod=n;if(n>0)d.values[9]=Math.min(1,d.values[9]);rebuild();}));
             rows[9].slider.setMax(d.ditherMethod==0?2000:1000);add(9);
@@ -170,7 +151,52 @@ final class EditorPanel extends LinearLayout {
             for(String a:new String[]{"Presets","Copiar ajustes","Colar ajustes","Salvar projeto","Meus projetos"})button(a,()->host.action(a));
         }
         scroll.post(()->scroll.scrollTo(0,Math.max(0,scrollY)));
-        if(category<6){TextView hint=new TextView(getContext());hint.setText("Toque no valor para digitar · dois toques no nome para restaurar");hint.setTextSize(11);hint.setTextColor(EditorTheme.MUTED);hint.setPadding(dp(4),dp(12),dp(4),0);controls.addView(hint,new LayoutParams(-1,-2));}
+    }
+    /** Keep one calibrated slider visible while retaining every parameter in the strip. */
+    private void parameterPicker(int[] ids,int section){
+        int current=parameterIndex[section];
+        if(ids.length==1){add(ids[0]);return;}
+        Context c=getContext();
+        HorizontalScrollView picker=new HorizontalScrollView(c);
+        picker.setHorizontalScrollBarEnabled(false);
+        LinearLayout options=new LinearLayout(c);
+        picker.addView(options);
+        controls.addView(picker,new LayoutParams(-1,-2));
+        LinearLayout detail=new LinearLayout(c);
+        detail.setOrientation(VERTICAL);
+        controls.addView(detail,new LayoutParams(-1,-2));
+        for(int i=0;i<ids.length;i++){
+            final int position=i;
+            TextView option=new TextView(c);
+            option.setText(AdjustmentSpec.NAMES[ids[i]]);
+            option.setTextSize(14);
+            option.setGravity(Gravity.CENTER);
+            option.setMinHeight(dp(48));
+            option.setMinWidth(dp(48));
+            option.setPadding(dp(12),dp(3),dp(12),dp(3));
+            option.setFocusable(true);
+            setParameterStyle(option,i==current);
+            options.addView(option,new LayoutParams(-2,-2));
+            option.setOnClickListener(v->{
+                setParameterStyle((TextView)options.getChildAt(parameterIndex[section]),false);
+                parameterIndex[section]=position;
+                setParameterStyle(option,true);
+                detail.removeAllViews();
+                addTo(ids[position],detail);
+                picker.smoothScrollTo(option.getLeft()-(picker.getWidth()-option.getWidth())/2,0);
+            });
+        }
+        TextView selected=(TextView)options.getChildAt(current);
+        picker.post(()->picker.scrollTo(selected.getLeft()-(picker.getWidth()-selected.getWidth())/2,0));
+        addTo(ids[current],detail);
+    }
+    private void setParameterStyle(TextView option,boolean selected){
+        option.setSelected(selected);
+        option.setTextColor(selected?EditorTheme.INK:EditorTheme.MUTED);
+        option.setTypeface(selected?NoiseTypography.bold(getContext()):NoiseTypography.regular(getContext()));
+        option.setBackground(new android.graphics.drawable.InsetDrawable(
+            EditorTheme.touchSurface(getContext(),selected?EditorTheme.RAISED:EditorTheme.SURFACE,6),
+            0,dp(7),0,dp(7)));
     }
     /** Color wheels and curves are actual persistent per-pixel GPU controls. */
     private void colorGradeTools(EditorDocument doc){

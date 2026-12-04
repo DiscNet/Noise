@@ -41,9 +41,9 @@ final class PrecisionControl extends LinearLayout {
         reset.setOnClickListener(v->restore());
 
         value=new TextView(c);value.setTextColor(EditorTheme.LIME);value.setTextSize(14);
-        value.setTypeface(NoiseTypography.medium(c));value.setGravity(Gravity.CENTER);
+        value.setTypeface(NoiseTypography.bold(c));value.setTextSize(18);value.setGravity(Gravity.CENTER);
         value.setFontFeatureSettings("tnum");
-        value.setBackground(EditorTheme.touchSurface(c,EditorTheme.RAISED,8));
+        value.setBackground(EditorTheme.touchSurface(c,EditorTheme.SURFACE,8));
         value.setMinWidth(dp(64));value.setPadding(dp(8),0,dp(8),0);
         value.setContentDescription("Digitar valor de "+AdjustmentSpec.NAMES[id]);value.setFocusable(true);
         title.addView(value,new LayoutParams(-2,dp(48)));
@@ -65,6 +65,7 @@ final class PrecisionControl extends LinearLayout {
         android.view.GestureDetector gestures=new android.view.GestureDetector(c,
             new android.view.GestureDetector.SimpleOnGestureListener(){
                 @Override public boolean onDown(MotionEvent e){return true;}
+                @Override public boolean onSingleTapConfirmed(MotionEvent e){label.performClick();return true;}
                 @Override public boolean onDoubleTap(MotionEvent e){restore();return true;}
             });
         label.setOnTouchListener((v,e)->gestures.onTouchEvent(e));
@@ -84,7 +85,7 @@ final class PrecisionControl extends LinearLayout {
         slider.setProgress(Math.round((displayed-AdjustmentSpec.min(id))*1000));
         value.setText(AdjustmentSpec.format(id,displayed));
         label.setAlpha(1f);slider.setAlpha(1f);
-        reset.setAlpha(1f);
+        reset.setVisibility(Math.abs(displayed-AdjustmentSpec.neutral(id))>.0005f?VISIBLE:INVISIBLE);
         value.setContentDescription(AdjustmentSpec.NAMES[id]+": "+value.getText()+", toque para editar");
         binding=false;
     }

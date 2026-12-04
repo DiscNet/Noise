@@ -63,6 +63,8 @@ public class MainActivity extends Activity implements EditorPanel.Host {
     private final TextView[] tabs=new TextView[7];
     private ImageView undo,redo,save;
     private TextView status,empty,compareLabel;
+    private TextView compareControl;
+    private LinearLayout proofTools;
     private boolean loading,exporting,destroyed,comparing,orbitalClosing;
     private int maxTexture=4096;
     private static final int GALLERY_PERMISSION=73,SAVE_PERMISSION=74,VAULT_REQUEST=82,CAMERA_PERMISSION=83;
@@ -92,42 +94,60 @@ public class MainActivity extends Activity implements EditorPanel.Host {
         appBackground.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});
         workspace=new EditorWorkspace(this);appBackground.addView(workspace,new FrameLayout.LayoutParams(-1,-1));
         topBar=new LinearLayout(this);topBar.setGravity(Gravity.CENTER_VERTICAL);topBar.setPadding(dp(4),0,dp(4),0);
-        topBar.setBackgroundColor(EditorTheme.SURFACE);
+        topBar.setBackgroundColor(EditorTheme.CANVAS);
         addIcon(topBar,IconArt.BACK,"Início",this::showHome);
-        TextView brand=text("Editor",17,EditorTheme.INK);brand.setSingleLine(true);brand.setEllipsize(android.text.TextUtils.TruncateAt.END);brand.setTypeface(NoiseTypography.bold(this));topBar.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
+        LinearLayout titleBlock=vertical();
+        titleBlock.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.addView(titleBlock,new LinearLayout.LayoutParams(0,-1,1));
+        TextView brand=text("Editor",18,EditorTheme.INK);
+        brand.setSingleLine(true);
+        brand.setTypeface(NoiseTypography.bold(this));
+        titleBlock.addView(brand);
+        status=text("",12,EditorTheme.MUTED);
+        status.setSingleLine(true);
+        status.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        titleBlock.addView(status);
         undo=addIcon(topBar,IconArt.UNDO,"Desfazer",()->{document=history.undo(document);restored();});
         redo=addIcon(topBar,IconArt.REDO,"Refazer",()->{document=history.redo(document);restored();});
         save=addIcon(topBar,IconArt.SAVE,"Exportar imagem",this::showExport);
         save.setImageDrawable(new IconArt(IconArt.SAVE,EditorTheme.ON_ACCENT));
-        save.setBackground(EditorTheme.touchSurface(this,EditorTheme.ACCENT,9));
+        save.setBackground(new android.graphics.drawable.InsetDrawable(EditorTheme.touchSurface(this,EditorTheme.ACCENT,17),dp(5)));
         ImageView menu=addIcon(topBar,IconArt.MORE,"Mais opções",()->{});menu.setOnClickListener(v->showMenu(menu));
         editorStage=new FrameLayout(this);preview=new EditorSurface(this,new EditorSurface.Listener(){
             public void ready(int maximum){maxTexture=Math.min(4096,maximum);}
+            public void glassFallback(){if(proofTools!=null)proofTools.setBackground(EditorTheme.panel(MainActivity.this,0xff32313a,0,30,0));}
             public void failed(String message){if(!destroyed){status.setText(message);Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();}}
         });editorStage.addView(preview,new FrameLayout.LayoutParams(-1,-1));
         preview.gestures(new EditorSurface.Gestures(){public void compare(boolean active){comparing=active;publish();}public void fullscreen(){toggleFullscreen();}});
         empty=text("Abrir uma imagem",18,EditorTheme.INK);empty.setGravity(Gravity.CENTER);empty.setBackgroundColor(0xff0c0b10);empty.setFocusable(true);editorStage.addView(empty,new FrameLayout.LayoutParams(-1,-1));empty.setOnClickListener(v->showImagePicker());
         compareLabel=text("Original",12,EditorTheme.LIME);compareLabel.setBackgroundColor(0xff20242d);compareLabel.setPadding(dp(12),dp(6),dp(12),dp(6));FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);cp.topMargin=dp(8);editorStage.addView(compareLabel,cp);compareLabel.setVisibility(View.GONE);
-        status=text("",11,EditorTheme.MUTED);status.setMaxLines(2);status.setPadding(dp(12),dp(5),dp(52),dp(5));status.setBackgroundColor(0xff0c0b10);FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);editorStage.addView(status,sp);
-        ImageView full=IconArt.button(this,IconArt.FULL,"Alternar tela cheia");FrameLayout.LayoutParams fp=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.RIGHT);editorStage.addView(full,fp);full.setOnClickListener(v->toggleFullscreen());
+        buildProofTools();
         panel=new EditorPanel(this,this);
         panel.effect=Math.max(0,Math.min(AdjustmentSpec.EFFECTS.length-1,
             getPreferences(0).getInt("lastEffect",0)));
         workspace.setSheetResizeEnabled(SettingsScreen.resizePanelEnabled(this));
         panel.panelResizeEnabled(workspace.isSheetResizeEnabled());
         installSheetGesture();
-        categoryScroll=new HorizontalScrollView(this);categoryScroll.setHorizontalScrollBarEnabled(false);categoryScroll.setFillViewport(true);categoryScroll.setBackgroundColor(0xff17161d);
+        categoryScroll=new HorizontalScrollView(this);
+        categoryScroll.setHorizontalScrollBarEnabled(false);
+        categoryScroll.setFillViewport(true);
+        categoryScroll.setBackgroundColor(EditorTheme.CANVAS);
         LinearLayout strip=new LinearLayout(this);
-        strip.setGravity(Gravity.CENTER);strip.setPadding(dp(12),0,dp(12),0);categoryScroll.addView(strip);
-        TextView gestureHint=text("Deslize a partir das bordas para abrir as rodas",11,EditorTheme.MUTED);
-        gestureHint.setGravity(Gravity.CENTER);
-        gestureHint.setFocusable(false);gestureHint.setClickable(false);
-        strip.addView(gestureHint,new LinearLayout.LayoutParams(-1,-1));
-        // Keep the original category actions addressable to instrumentation and accessibility.
-        // The user-facing category chooser is now the genuinely circular OrbitalSelector.
-        for(int i=0;i<7;i++){final int n=i;TextView tab=text(AdjustmentSpec.CATEGORIES[i],13,EditorTheme.MUTED);
-            tab.setVisibility(View.GONE);strip.addView(tab,new LinearLayout.LayoutParams(0,0));
-            tabs[i]=tab;tab.setOnClickListener(v->selectCategory(n));}
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        strip.setPadding(dp(8),0,dp(8),0);
+        categoryScroll.addView(strip);
+        for(int i=0;i<tabs.length;i++){
+            final int group=i;
+            TextView tab=text(AdjustmentSpec.CATEGORIES[i],14,EditorTheme.MUTED);
+            tab.setFocusable(true);
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(dp(12),0,dp(12),0);
+            tab.setMinWidth(dp(48));
+            strip.addView(tab,new LinearLayout.LayoutParams(-2,-1));
+            tabs[i]=tab;
+            tab.setOnClickListener(v->selectCategory(group));
+        }
         workspace.children(topBar,editorStage,panel,categoryScroll);selectCategory(0);updateActions();
         if(saved!=null){try{document=EditorDocument.fromJson(new JSONObject(saved.getString("document","{}")));history.restore(new JSONObject(saved.getString("history","{}")));}catch(Exception ignored){}
             String id=saved.getString("project");if(id!=null)loadProject(id,true);selectCategory(saved.getInt("category",0));}
@@ -137,7 +157,7 @@ public class MainActivity extends Activity implements EditorPanel.Host {
         // and can explicitly grant later from the Gallery screen.
         if(saved==null)appBackground.post(this::requestFirstLaunchGalleryPermission);
     }
-    private ImageView addIcon(LinearLayout parent,int icon,String label,Runnable action){ImageView v=IconArt.button(this,icon,label);v.setBackground(EditorTheme.touchSurface(this,EditorTheme.SURFACE,8));v.setTooltipText(label);parent.addView(v,new LinearLayout.LayoutParams(dp(48),dp(48)));v.setOnClickListener(w->action.run());return v;}
+    private ImageView addIcon(LinearLayout parent,int icon,String label,Runnable action){ImageView v=IconArt.button(this,icon,label);v.setBackground(EditorTheme.touchSurface(this,EditorTheme.CANVAS,10));v.setTooltipText(label);parent.addView(v,new LinearLayout.LayoutParams(dp(48),dp(48)));v.setOnClickListener(w->action.run());return v;}
     private void installSheetGesture(){panel.handle.setOnClickListener(v->{
         if(workspace.isSheetResizeEnabled())workspace.cycleSheet();
     });panel.handle.setOnTouchListener(new View.OnTouchListener(){float start;int height;boolean moved;public boolean onTouch(View v,MotionEvent e){
@@ -145,9 +165,60 @@ public class MainActivity extends Activity implements EditorPanel.Host {
         switch(e.getActionMasked()){case MotionEvent.ACTION_DOWN:start=e.getRawY();height=workspace.sheetHeight();moved=false;return true;
             case MotionEvent.ACTION_MOVE:if(Math.abs(e.getRawY()-start)>dp(5))moved=true;if(moved)workspace.resizeSheet(height+Math.round(start-e.getRawY()));return true;
             case MotionEvent.ACTION_UP:if(!moved)v.performClick();return true;case MotionEvent.ACTION_CANCEL:return true;}return false;}});}
-    private void selectCategory(int n){n=Math.max(0,Math.min(6,n));panel.select(n);
-        for(int i=0;i<tabs.length;i++)tabs[i].setSelected(i==n);
-        // A roda se abre exclusivamente por arrasto, sem botao de menu.
+    private void selectCategory(int n){
+        int group=Math.max(0,Math.min(tabs.length-1,n));
+        panel.select(group);
+        for(int i=0;i<tabs.length;i++){
+            boolean active=i==group;
+            TextView tab=tabs[i];
+            tab.setSelected(active);
+            tab.setTypeface(active?NoiseTypography.bold(this):NoiseTypography.medium(this));
+            tab.setTextColor(active?EditorTheme.ACCENT:EditorTheme.MUTED);
+            tab.setBackground(new android.graphics.drawable.InsetDrawable(
+                EditorTheme.touchSurface(this,active?EditorTheme.RAISED:EditorTheme.CANVAS,20),0,dp(7),0,dp(7)));
+        }
+        TextView selected=tabs[group];
+        categoryScroll.post(()->categoryScroll.scrollTo(
+            Math.max(0,selected.getLeft()-(categoryScroll.getWidth()-selected.getWidth())/2),0));
+    }
+
+    private void buildProofTools(){
+        proofTools=new LinearLayout(this);
+        proofTools.setGravity(Gravity.CENTER_VERTICAL);
+        proofTools.setBackground(EditorTheme.panel(this,0x170b0c10,0,32,0));
+        proofTools.setClipToOutline(true);
+        FrameLayout.LayoutParams tray=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        tray.bottomMargin=dp(10);
+        editorStage.addView(proofTools,tray);
+        compareControl=text("Comparar",13,Color.WHITE);
+        compareControl.setTypeface(NoiseTypography.bold(this));
+        compareControl.setGravity(Gravity.CENTER);
+        compareControl.setMinHeight(dp(48));
+        compareControl.setPadding(dp(14),0,dp(10),0);
+        IconArt compare=new IconArt(IconArt.ORIGINAL,Color.WHITE);
+        compare.setBounds(0,0,dp(18),dp(18));
+        compareControl.setCompoundDrawablePadding(dp(7));
+        compareControl.setCompoundDrawablesRelative(compare,null,null,null);
+        compareControl.setContentDescription("Comparar com o original");
+        compareControl.setFocusable(true);
+        compareControl.setBackground(EditorTheme.touchSurface(this,0x00000000,24));
+        compareControl.setOnClickListener(v->{comparing=!comparing;publish();});
+        proofTools.addView(compareControl,new LinearLayout.LayoutParams(-2,-2));
+        View divider=new View(this);
+        divider.setBackgroundColor(0x49ffffff);
+        proofTools.addView(divider,new LinearLayout.LayoutParams(dp(1),dp(18)));
+        ImageView full=IconArt.button(this,IconArt.FULL,"Alternar tela cheia");
+        full.setPadding(dp(14),dp(14),dp(14),dp(14));
+        full.setBackground(EditorTheme.touchSurface(this,0x00000000,24));
+        full.setOnClickListener(v->toggleFullscreen());
+        proofTools.addView(full,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        proofTools.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->
+            preview.glassBounds(new Rect(l,t,r,b)));
+    }
+    @Override public void effectChosen(int effect){
+        panel.effect=effect;
+        getPreferences(0).edit().putInt("lastEffect",effect).apply();
+        selectCategory(3);
     }
     @Override public void openEffects(){showOrbital(true);}
     private boolean canSwipeForTools(float x,float y){
@@ -164,6 +235,9 @@ public class MainActivity extends Activity implements EditorPanel.Host {
         appBackground.getLocationOnScreen(rootPosition);
         int screenX=Math.round(rootPosition[0]+x);
         int screenY=Math.round(rootPosition[1]+y);
+        Rect interactive=new Rect();
+        if((categoryScroll.getGlobalVisibleRect(interactive)&&interactive.contains(screenX,screenY))
+            ||(proofTools.getGlobalVisibleRect(interactive)&&interactive.contains(screenX,screenY)))return false;
         if(panel!=null&&(panel.isOverAdjustmentBar(screenX,screenY)
             ||panel.isOverColorEditor(screenX,screenY)))return false;
         // Check all four screen extents; system bars have been excluded from
@@ -200,14 +274,12 @@ public class MainActivity extends Activity implements EditorPanel.Host {
         String[] labels=effects?AdjustmentSpec.EFFECTS:AdjustmentSpec.CATEGORIES;
         int[] symbols=effects?new int[]{15,12,10,16,32,38,26,17}:new int[]{0,1,7,10,9,24,32};
         OrbitalSelector wheel=new OrbitalSelector(this,
-            effects?"Escolha um\nefeito":"Explore suas\nferramentas",
-            effects?"Arraste para percorrer a roda.":"Deslize para explorar todas as categorias.",
+            effects?"Efeitos":"Ferramentas",
+            effects?"Selecione um efeito para ajustar.":"Selecione um grupo de ajustes.",
             labels,symbols,effects?panel.effect:
                 getPreferences(0).getInt("lastTool",panel.category),n->{
                 if(effects){
-                    panel.effect=n;
-                    getPreferences(0).edit().putInt("lastEffect",n).apply();
-                    selectCategory(3);
+                    effectChosen(n);
                 }else{
                     getPreferences(0).edit().putInt("lastTool",n).apply();
                     selectCategory(n);
@@ -370,11 +442,14 @@ public class MainActivity extends Activity implements EditorPanel.Host {
     public void updated(){publish();}
     private void mutate(Runnable r){begin();r.run();history.commit(document);restored();}
     private void restored(){panel.rebuild();preview.resetViewport();publish();updateActions();saveProject(false);}
-    private void publish(){if(preview==null)return;preview.setEditState(document.gpu(comparing));compareLabel.setVisibility(comparing?View.VISIBLE:View.GONE);}
-    private void updateActions(){boolean ready=original!=null&&!loading;save.setEnabled(ready&&!exporting);undo.setEnabled(ready&&history.canUndo());redo.setEnabled(ready&&history.canRedo());for(View v:new View[]{save,undo,redo})v.setAlpha(v.isEnabled()?1:.32f);}
+    private void publish(){if(preview==null)return;preview.setEditState(document.gpu(comparing));compareLabel.setVisibility(comparing?View.VISIBLE:View.GONE);
+        compareControl.setSelected(comparing);
+        compareControl.setText(comparing?"Ver edição":"Comparar");
+        compareControl.setContentDescription(comparing?"Voltar à foto editada":"Comparar com o original");}
+    private void updateActions(){boolean ready=original!=null&&!loading;proofTools.setVisibility(ready?View.VISIBLE:View.INVISIBLE);save.setEnabled(ready&&!exporting);undo.setEnabled(ready&&history.canUndo());redo.setEnabled(ready&&history.canRedo());for(View v:new View[]{save,undo,redo})v.setAlpha(v.isEnabled()?1:.32f);}
     private int sourceWidth(){return source!=null?source.width:original==null?1:original.getWidth();}
     private int sourceHeight(){return source!=null?source.height:original==null?1:original.getHeight();}
-    private void sizeStatus(){if(original!=null){int[] size=document.outputSize(sourceWidth(),sourceHeight(),maxTexture);status.setText(size[0]+" × "+size[1]+"  ·  segure a foto para comparar");}}
+    private void sizeStatus(){if(original!=null){int[] size=document.outputSize(sourceWidth(),sourceHeight(),maxTexture);status.setText(size[0]+" × "+size[1]+" px");}}
     public void action(String a){switch(a){
         case "Recortar":showCrop();break;
         case "Redimensionar":showExport();break;

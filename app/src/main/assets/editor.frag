@@ -55,6 +55,21 @@ float luminance(vec3 c) {
     return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
+// Emission is selected per source sample. Coverage suppresses fringes at transparent edges.
+vec3 bloomSource(vec2 uv, float threshold) {
+    vec4 texel=texture2D(uImage,clamp(uv,0.0,1.0));
+    vec3 rgb=straight(texel);
+    float peak=max(rgb.r,max(rgb.g,rgb.b));
+    float signal=max(luminance(rgb),peak*.66);
+    float knee=smoothstep(threshold*.46, threshold+.16,signal);
+    return texel.rgb * smoothstep(.005,.16,peak) * (.14+.86*knee);
+}
+
+float highlightSource(vec2 uv) {
+    vec4 texel=texture2D(uImage,clamp(uv,0.0,1.0));
+    return texel.a*smoothstep(.58,.94,luminance(straight(texel)));
+}
+
 // Ordered-dither threshold (4 x 4 Bayer). The visible texture itself remains
 // irregular because dots are independently hashed in image-space cells.
 float bayer4(vec2 p) {
@@ -272,39 +287,23 @@ void main() {
             c = mix(c, dithered, min(amount, 1.0));
         }
 
-        // Robust Glow: emit light even when an otherwise valid image is
-        // predominantly dark. Previously a fixed, hard luminance threshold
-        // zeroed the entire kernel on low-key photography; at threshold 1.0,
-        // smoothstep(1,1,x) also produced undefined results on some GPUs.
-        // Only ADD light: the original pixel is never replaced or displaced.
-        if (uStyle.y > 0.001) {
-            vec3 bloom=vec3(0.0);
-            float weight=0.0;
-            float threshold=mix(0.035,0.82,clamp(uGlow.x,0.0,1.0));
-            for(int yy=-2;yy<=2;yy++)for(int xx=-2;xx<=2;xx++){
-                vec2 offset=vec2(float(xx),float(yy));
-                float w=exp(-dot(offset,offset)*.55);
-                vec3 n=straight(texture2D(uImage,
-                    clamp(vTexCoord+offset*uGlow.y*.5/uSize,0.0,1.0)));
-                float peak=max(n.r,max(n.g,n.b));
-                float signal=max(luminance(n),peak*.68);
-                float bright=smoothstep(threshold*.30,threshold+.16,signal);
-                // Modest low-light emission remains, but truly black pixels
-                // cannot form halos. This avoids adding uniform grey fog.
-                float sourcePresence=smoothstep(.002,.15,peak);
-                float gate=sourcePresence*(.24+.76*bright);
-                bloom+=n*gate*w;
-                weight+=w;
+        // Three concentric sample rings with staggered angles avoid the square lattice
+        // of a widely spaced 5x5 kernel. Distances are in canonical image pixels.
+        if (uStyle.y > .001) {
+            float threshold=mix(.035,.82,clamp(uGlow.x,0.,1.));
+            vec2 radius=uGlow.y/uSize;
+            vec3 energy=.14*bloomSource(vTexCoord,threshold);
+            for(int i=0;i<8;i++) {
+                float a=float(i)*.78539816;
+                vec2 inner=vec2(cos(a),sin(a))*.25;
+                vec2 mid=vec2(cos(a+.39269908),sin(a+.39269908))*.58;
+                vec2 outer=vec2(cos(a+.19634954),sin(a+.19634954));
+                energy+=.045*bloomSource(vTexCoord+radius*inner,threshold);
+                energy+=.04375*bloomSource(vTexCoord+radius*mid,threshold);
+                energy+=.01875*bloomSource(vTexCoord+radius*outer,threshold);
             }
-            vec3 energy=bloom/max(weight,.001);
-            float strength=uStyle.y*(.54+.21*(1.0-clamp(uGlow.x,0.0,1.0)));
-            vec3 glowLight=energy*strength
-                +sqrt(max(energy,vec3(0.0)))*(.16*uStyle.y);
-            // Compress toward white rather than hard-clipping at 100%.
-            // Preserves visible progression from 100% to 200% Glow on
-            // moderately bright pixels, without introducing image blur.
-            c=vec3(1.0)-(vec3(1.0)-clamp(c,0.0,1.0))
-                *exp(-1.35*glowLight);
+            vec3 scatter=energy*.90 + .13*sqrt(max(energy,vec3(0.)));
+            c=1.0-(1.0-clamp(c,0.0,1.0))*exp(-uStyle.y*scatter);
         }
         if(uGrain.x>.001){
             vec2 p=vTexCoord*uSize/max(1.0,uGrain.y);
@@ -400,19 +399,19 @@ void main() {
             c=clamp(c+noise*power*filmMask,0.0,1.0);
         }
         if(uFilm.z>.001){
-            // Warm halation follows bright contours and light sources, not a
-            // uniform blur: a bounded 4-tap sample of the tone pass.
-            vec2 px=vec2(2.8+5.0*uFilm.z)/uSize;
-            vec3 neighborhood=(
-                straight(texture2D(uImage,clamp(vTexCoord+vec2(px.x,0.),0.,1.)))+
-                straight(texture2D(uImage,clamp(vTexCoord-vec2(px.x,0.),0.,1.)))+
-                straight(texture2D(uImage,clamp(vTexCoord+vec2(0.,px.y),0.,1.)))+
-                straight(texture2D(uImage,clamp(vTexCoord-vec2(0.,px.y),0.,1.))))*.25;
-            float hot=smoothstep(.46,.94,luminance(neighborhood));
-            float edge=clamp(length(neighborhood-c)*2.7,0.,1.);
-            float shine=hot*(.36+.64*edge)*uFilm.z;
-            vec3 amber=vec3(.94,.36,.14)*shine*.27;
-            c=clamp(c+amber*(1.0-c),0.,1.);
+            // Backscatter around a strong exposure. Isolate emitters before diffusion,
+            // then favor the shadow side of the boundary and protect white centers.
+            vec2 radius=vec2(3.0+6.0*uFilm.z)/uSize;
+            float inner=0.,outer=0.;
+            for(int i=0;i<8;i++){
+                float angle=float(i)*.78539816;
+                inner+=highlightSource(vTexCoord+.43*radius*vec2(cos(angle),sin(angle)));
+                outer+=highlightSource(vTexCoord+radius*vec2(cos(angle+.39269908),sin(angle+.39269908)));
+            }
+            float exposure=highlightSource(vTexCoord);
+            float fringe=max(0.,(inner*.68+outer*.32)*.125-exposure*.85);
+            vec3 scatter=vec3(.97,.30,.09)*fringe*uFilm.z*.75;
+            c+=scatter*(1.-clamp(c,0.,1.));
         }
         if(uFilm.w>.001){
             // Organic gate/film-edge light spill: feathered broad gradient,

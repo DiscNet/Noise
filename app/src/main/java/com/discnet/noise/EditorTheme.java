@@ -75,8 +75,15 @@ public final class EditorTheme {
             float x=left+(right-left)*getProgress()/Math.max(1,getMax());
             paint.setStyle(Paint.Style.FILL);
             paint.setShader(null);paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeWidth(dp(getContext(),1));
+            paint.setColor(0xff615b68);
+            for(int i=0;i<=20;i++){
+                float tickX=left+(right-left)*i/20f;
+                float mark=dp(getContext(),i%5==0?5:2);
+                canvas.drawLine(tickX,y+dp(getContext(),7),tickX,y+dp(getContext(),7)+mark,paint);
+            }
             paint.setStrokeWidth(dp(getContext(),3));
-            paint.setColor(0xff3d3944);
+            paint.setColor(0xff736e79);
             canvas.drawLine(left,y,right,y,paint);
             float neutralX=left+(right-left)*neutralProgress/Math.max(1,getMax());
             paint.setColor(0xffa89ab6);
@@ -84,8 +91,8 @@ public final class EditorTheme {
             paint.setColor(isEnabled()?LIME:0xff737780);
             canvas.drawLine(neutralX,y,x,y,paint);
             paint.setColor(0x339f75ca);
-            float goal=isPressed()?8f:5.8f;
-            thumbRadius+= (goal-thumbRadius)*.27f;
+            float goal=isPressed()?8f:6.5f;
+            thumbRadius=android.animation.ValueAnimator.areAnimatorsEnabled()?thumbRadius+(goal-thumbRadius)*.27f:goal;
             canvas.drawCircle(x,y,dp(getContext(),thumbRadius+3f),paint);
             paint.setColor(0xffeee2f9);
             canvas.drawCircle(x,y,dp(getContext(),thumbRadius),paint);
