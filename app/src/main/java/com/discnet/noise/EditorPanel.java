@@ -22,13 +22,12 @@ final class EditorPanel extends LinearLayout {
         updateHandle();
     }
     private void updateHandle(){
-        handle.setText("━   "+AdjustmentSpec.CATEGORIES[category]+(resizeEnabled?
-            "   ·   arraste para ajustar":"   ·   painel fixo"));
+        handle.setText(resizeEnabled?"Arraste para ajustar":"Painel de ajustes");
         handle.setContentDescription(resizeEnabled?
             "Arraste para redimensionar o painel":
             "Painel fixo. Ative o redimensionamento nas configurações.");
     }
-    EditorPanel(Context c,Host host){super(c);this.host=host;setOrientation(VERTICAL);setBackground(EditorTheme.surface(c,28));
+    EditorPanel(Context c,Host host){super(c);this.host=host;setOrientation(VERTICAL);setBackground(EditorTheme.surface(c,10));
         handle=new TextView(c);handle.setTypeface(NoiseTypography.medium(c));handle.setTextColor(EditorTheme.MUTED);handle.setTextSize(12);handle.setGravity(Gravity.CENTER);handle.setContentDescription("Arraste para ampliar ou recolher o painel. Toque para alternar tamanho.");handle.setFocusable(true);addView(handle,new LayoutParams(-1,dp(48)));
         scroll=new ScrollView(c);scroll.setFillViewport(false);scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false);scroll.setSmoothScrollingEnabled(true);
@@ -85,11 +84,11 @@ final class EditorPanel extends LinearLayout {
         LinearLayout heading=new LinearLayout(getContext());heading.setOrientation(VERTICAL);
         heading.setPadding(dp(10),dp(1),dp(10),dp(12));
         TextView head=new TextView(getContext());head.setText(name);head.setTextColor(EditorTheme.INK);
-        head.setTypeface(NoiseTypography.bold(getContext()));head.setTextSize(21);
-        heading.addView(head,new LayoutParams(-1,dp(32)));
+        head.setTypeface(NoiseTypography.bold(getContext()));head.setTextSize(22);
+        heading.addView(head,new LayoutParams(-1,-2));
         TextView sub=new TextView(getContext());sub.setText(description);sub.setTextColor(EditorTheme.MUTED);
-        sub.setTypeface(NoiseTypography.regular(getContext()));sub.setTextSize(12);
-        heading.addView(sub,new LayoutParams(-1,dp(20)));
+        sub.setTypeface(NoiseTypography.regular(getContext()));sub.setTextSize(14);
+        heading.addView(sub,new LayoutParams(-1,-2));
         controls.addView(heading,new LayoutParams(-1,-2));
         if(category<3){
             int[] ids=AdjustmentSpec.BASIC[category];

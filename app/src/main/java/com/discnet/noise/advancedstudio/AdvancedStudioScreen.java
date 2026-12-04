@@ -9,6 +9,8 @@ import android.os.*;
 import android.text.InputType;
 import android.view.*;
 import android.widget.*;
+import com.discnet.noise.EditorTheme;
+import com.discnet.noise.NoiseTypography;
 import java.io.InputStream;
 import java.util.*;
 import java.util.concurrent.*;
@@ -61,8 +63,8 @@ public final class AdvancedStudioScreen extends FrameLayout {
         if(focused instanceof EditText&&focused!=opacityInput)return;
         updatePanels();
     }
-    private int ink=0xfff5f2f8,muted=0xffa9a4b0,accent=0xffbe9aeb;
-    private final int surface=0xff101016,panel=0xff19171f;
+    private final int ink=EditorTheme.INK,muted=EditorTheme.MUTED,accent=EditorTheme.ACCENT;
+    private final int surface=EditorTheme.CANVAS,panel=EditorTheme.SURFACE;
     public AdvancedStudioScreen(Activity a,Host host,Bitmap imported){
         super(a);activity=a;this.host=host;store=new StudioProjectStore(a);
         StudioFontLibrary.init(a);
@@ -78,7 +80,7 @@ public final class AdvancedStudioScreen extends FrameLayout {
         menubar=new LinearLayout(a);menubar.setGravity(Gravity.CENTER_VERTICAL);
         HorizontalScrollView menuScroll=new HorizontalScrollView(a);
         menuScroll.setFillViewport(false);menuScroll.setHorizontalScrollBarEnabled(false);
-        menuScroll.setBackgroundColor(0xff16141c);
+        menuScroll.setBackgroundColor(surface);
         menuScroll.addView(menubar);
         page.addView(menuScroll,new LinearLayout.LayoutParams(-1,dp(52)));
         commandMenu("Arquivo",new String[]{"Novo","Abrir projeto","Importar camada","Salvar .noise","Exportar PNG","Fechar conteúdo inteligente","Voltar"},
@@ -104,8 +106,10 @@ public final class AdvancedStudioScreen extends FrameLayout {
         LinearLayout contextBar=new LinearLayout(a);
         contextBar.setPadding(dp(12),0,dp(12),0);
         contextBar.setGravity(Gravity.CENTER_VERTICAL);
-        contextBar.setBackgroundColor(0xff201c28);
-        docTab=text("",13,ink);docTab.setSingleLine(true);
+        contextBar.setBackgroundColor(panel);
+        docTab=text("",14,ink);docTab.setSingleLine(true);
+        docTab.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        docTab.setTypeface(NoiseTypography.bold(a));
         contextBar.addView(docTab,new LinearLayout.LayoutParams(0,-1,1));
         toolMode=text("Mover",12,accent);contextBar.addView(toolMode);
         contextBar.addView(action("⚙",()->{
@@ -117,7 +121,7 @@ public final class AdvancedStudioScreen extends FrameLayout {
         page.addView(contextBar,new LinearLayout.LayoutParams(-1,dp(39)));
         toolOptions=new LinearLayout(a);toolOptions.setGravity(Gravity.CENTER_VERTICAL);
         toolOptions.setPadding(dp(8),0,dp(8),0);
-        toolOptions.setBackgroundColor(0xff201b27);
+        toolOptions.setBackgroundColor(panel);
         page.addView(toolOptions,new LinearLayout.LayoutParams(-1,dp(43)));
 
         LinearLayout body=new LinearLayout(a);
@@ -129,12 +133,12 @@ public final class AdvancedStudioScreen extends FrameLayout {
         else body.addView(working,new LinearLayout.LayoutParams(-1,0,1));
         tools=new LinearLayout(a);tools.setOrientation(LinearLayout.VERTICAL);
         tools.setPadding(dp(2),dp(5),dp(2),dp(5));
-        tools.setBackgroundColor(0xff16141c);
+        tools.setBackgroundColor(surface);
         ScrollView toolScroll=new ScrollView(a);
         toolScroll.setFillViewport(false);
         toolScroll.setVerticalScrollBarEnabled(false);
         toolScroll.addView(tools);
-        working.addView(toolScroll,new LinearLayout.LayoutParams(dp(49),-1));
+        working.addView(toolScroll,new LinearLayout.LayoutParams(dp(52),-1));
         toolGroup("move",Tool.MOVE,Tool.HAND);
         toolGroup("selection",Tool.SELECTION,Tool.CROP);
         toolGroup("brush",Tool.BRUSH,Tool.ERASER,Tool.MASK_HIDE,Tool.MASK_REVEAL);
@@ -158,14 +162,14 @@ public final class AdvancedStudioScreen extends FrameLayout {
         propertyPanel=dock;
         LinearLayout dockHead=new LinearLayout(a);dockHead.setGravity(Gravity.CENTER_VERTICAL);
         dockHead.setPadding(dp(8),0,dp(8),0);
-        dock.addView(dockHead,new LinearLayout.LayoutParams(-1,dp(40)));
+        dock.addView(dockHead,new LinearLayout.LayoutParams(-1,dp(48)));
         HorizontalScrollView panelButtonsScroll=new HorizontalScrollView(a);
         panelButtonsScroll.setHorizontalScrollBarEnabled(false);
         dockHead.addView(panelButtonsScroll,new LinearLayout.LayoutParams(-1,-1));
         LinearLayout panelButtons=new LinearLayout(a);
         panelButtons.setGravity(Gravity.CENTER_VERTICAL);
         panelButtonsScroll.addView(panelButtons,new android.widget.FrameLayout.LayoutParams(-2,-1));
-        String[] commands={"▤","T","⛶","＋","⧉","↑","↓","×"};
+        String[] commands={"Camadas","Texto","Transformar","＋","⧉","↑","↓","×"};
         Runnable[] panelActions={
             ()->{showTextPanel=false;showTransformPanel=false;updatePanels();},
             ()->{showTextPanel=true;showTransformPanel=false;updatePanels();},
@@ -177,9 +181,15 @@ public final class AdvancedStudioScreen extends FrameLayout {
             "Duplicar","Subir camada","Descer camada","Excluir"};
         for(int i=0;i<commands.length;i++){
             TextView v=action(commands[i],panelActions[i]);
-            v.setGravity(Gravity.CENTER);v.setTextSize(16);v.setPadding(0,0,0,0);
+            v.setGravity(Gravity.CENTER);
+            v.setTextSize(i<3?14:18);
+            v.setPadding(dp(8),0,dp(8),0);
+            v.setMinWidth(dp(48));
+            if(i==0)v.setId(com.discnet.noise.R.id.studio_layers_tab);
+            if(i==1)v.setId(com.discnet.noise.R.id.studio_text_tab);
             v.setContentDescription(hints[i]);
-            panelButtons.addView(v,new LinearLayout.LayoutParams(dp(37),dp(39)));
+            v.setTooltipText(hints[i]);
+            panelButtons.addView(v,new LinearLayout.LayoutParams(-2,dp(48)));
         }
         layerPane=new LinearLayout(a);layerPane.setOrientation(LinearLayout.VERTICAL);
         dock.addView(layerPane,new LinearLayout.LayoutParams(-1,0,1));
@@ -193,15 +203,15 @@ public final class AdvancedStudioScreen extends FrameLayout {
             new LinearLayout.LayoutParams(dp(42),dp(33)));
         blendButton.setTextColor(accent);blendButton.setTextSize(12);
         blendRow.addView(blendButton,new LinearLayout.LayoutParams(0,dp(34),1));
-        LinearLayout alphaRow=new LinearLayout(a);alphaRow.setGravity(Gravity.CENTER_VERTICAL);
-        alphaRow.setPadding(dp(10),0,dp(10),0);
-        opacityLabel=text("OPAC.",9,muted);
+        opacityLabel=text("Opac.",12,muted);
         blendRow.addView(opacityLabel,new LinearLayout.LayoutParams(dp(43),-1));
         opacity=new SeekBar(a);opacity.setMax(100);
+        opacity.setContentDescription("Opacidade da camada");
         opacity.setProgressTintList(android.content.res.ColorStateList.valueOf(accent));
         opacity.setThumbTintList(android.content.res.ColorStateList.valueOf(accent));
         blendRow.addView(opacity,new LinearLayout.LayoutParams(0,-1,1));
         opacityInput=new EditText(a);opacityInput.setSingleLine(true);
+        opacityInput.setContentDescription("Opacidade da camada em porcentagem");
         opacityInput.setTextSize(12);opacityInput.setTextColor(accent);
         opacityInput.setGravity(Gravity.CENTER);
         opacityInput.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -278,7 +288,7 @@ public final class AdvancedStudioScreen extends FrameLayout {
         TextView t=new TextView(activity);
         t.setText(text);t.setTextSize(size);t.setTextColor(color);
         t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(5),0,dp(5),0);
-        t.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        t.setTypeface(NoiseTypography.medium(activity));
         return t;
     }
     private String toolName(Tool t){
@@ -302,7 +312,7 @@ public final class AdvancedStudioScreen extends FrameLayout {
     }
     private void toolGroup(String icon,Tool first,Tool... variants){
         FrameLayout button=new FrameLayout(activity);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(41),dp(42));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(48));
         lp.setMargins(dp(1),dp(1),dp(1),dp(1));
         tools.addView(button,lp);
         StudioToolIcon glyph=new StudioToolIcon(activity,icon);
@@ -315,7 +325,7 @@ public final class AdvancedStudioScreen extends FrameLayout {
             button.addView(marker,mp);
         }
         button.setClickable(true);button.setFocusable(true);
-        button.setContentDescription(toolName(first)+"; toque prolongado para alternativas");
+        button.setContentDescription(toolName(first)+(variants.length>0?"; toque prolongado para alternativas":""));
         if(android.os.Build.VERSION.SDK_INT>=26)
             button.setTooltipText(toolName(first));
         button.setOnClickListener(v->activateTool(first));
@@ -338,9 +348,10 @@ public final class AdvancedStudioScreen extends FrameLayout {
             if(!visited.add(button))continue;
             boolean active=button==toolGroups.get(selectedTool);
             GradientDrawable bg=new GradientDrawable();
-            bg.setColor(active?0xff362843:0xff16141c);
+            bg.setColor(active?EditorTheme.RAISED:surface);
             bg.setCornerRadius(dp(8));
-            if(active)bg.setStroke(dp(1),0xff9863c7);
+            if(active)bg.setStroke(dp(1),accent);
+            button.setSelected(active);
             button.setBackground(bg);
             for(Map.Entry<Tool,StudioToolIcon> glyph:toolGlyphs.entrySet())
                 if(toolGroups.get(glyph.getKey())==button)
@@ -992,7 +1003,10 @@ public final class AdvancedStudioScreen extends FrameLayout {
     }
     private TextView action(String label,Runnable r){
         TextView b=text(label,17,ink);b.setGravity(Gravity.CENTER);
-        b.setMinWidth(dp(35));b.setClickable(true);
+        b.setMinWidth(dp(40));b.setClickable(true);b.setFocusable(true);
+        android.util.TypedValue feedback=new android.util.TypedValue();
+        if(activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground,feedback,true))
+            b.setBackgroundResource(feedback.resourceId);
         b.setOnClickListener(v->r.run());
         return b;
     }

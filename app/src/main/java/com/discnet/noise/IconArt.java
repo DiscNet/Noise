@@ -9,7 +9,7 @@ import android.widget.ImageView;
 /** Device-independent drawn vector pictograms, not Unicode/emoji font glyphs. */
 final class IconArt extends Drawable {
     static final int SETTINGS=30, GALLERY=31, RESIZE=32, SAVE=33, BACK=34,
-        ORIGINAL=35, RESET=36, FOLDER=37, PLUS=38, MINUS=39, PHOTO=40, SHUFFLE=41, UNDO=42, REDO=43, MORE=44, FULL=45, CAMERA=46, SHARE=47;
+        ORIGINAL=35, RESET=36, FOLDER=37, PLUS=38, MINUS=39, PHOTO=40, SHUFFLE=41, UNDO=42, REDO=43, MORE=44, FULL=45, CAMERA=46, SHARE=47, EXPAND=48;
     private final int symbol;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path=new Path();
@@ -20,9 +20,9 @@ final class IconArt extends Drawable {
         ImageView view=new ImageView(context);
         view.setImageDrawable(new IconArt(symbol,EditorTheme.INK));
         view.setContentDescription(description);
-        view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
         EditorTheme.button(view,false);
-        // 18dp vector inside a comfortable 42dp touch target.
+        // Scale vector geometry with the allocated control, including on high-density screens.
         view.setPadding(EditorTheme.dp(context,12),EditorTheme.dp(context,12),
             EditorTheme.dp(context,12),EditorTheme.dp(context,12));
         view.setClickable(true);view.setFocusable(true);
@@ -55,6 +55,7 @@ final class IconArt extends Drawable {
         p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeWidth(1.8f);
         switch(symbol){
+            case EXPAND:poly(canvas,5,9,12,16,19,9);break;
             case UNDO:poly(canvas,8,5,3,10,8,15);poly(canvas,3,10,14,10);arc(canvas,9,10,21,22,270,150);break;
             case REDO:poly(canvas,16,5,21,10,16,15);poly(canvas,21,10,10,10);arc(canvas,3,10,15,22,270,-150);break;
             case MORE:p.setStyle(Paint.Style.FILL);circle(canvas,12,5,1.4f);circle(canvas,12,12,1.4f);circle(canvas,12,19,1.4f);break;

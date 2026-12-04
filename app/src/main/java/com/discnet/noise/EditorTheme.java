@@ -9,9 +9,12 @@ import android.widget.FrameLayout;
 import android.widget.SeekBar;
 
 /** Noise! workspace styling: opaque neutral surfaces, restrained typography, no glass. */
-final class EditorTheme {
-    static final int INK=0xfff5f2f8, MUTED=0xff98929f;
-    static final int LIME=0xffd8b4f8, CYAN=0xffb79ad9, VIOLET=0xffa986d4;
+public final class EditorTheme {
+    public static final int INK=0xfff6f3f8, MUTED=0xffb7afc1;
+    public static final int CANVAS=0xff100f14, SURFACE=0xff1b1921, RAISED=0xff29252f;
+    public static final int ACCENT=0xffd8b4f8, ON_ACCENT=0xff291a35;
+    static final int PAPER=0xfff4f0f5;
+    static final int LIME=ACCENT, CYAN=0xffb79ad9, VIOLET=0xffa986d4;
     static int dp(Context context,float n){
         return Math.round(n*context.getResources().getDisplayMetrics().density);
     }
@@ -25,25 +28,25 @@ final class EditorTheme {
     }
     static void button(View view,boolean primary){
         Context c=view.getContext();
-        GradientDrawable background=panel(c,primary?LIME:0xff211f29,0,24,0);
+        GradientDrawable background=panel(c,primary?ACCENT:RAISED,0,8,0);
         view.setBackground(new RippleDrawable(
             ColorStateList.valueOf(primary?0x33000000:0x28ffffff),background,null));
-        view.setMinimumHeight(dp(c,40));
+        view.setMinimumHeight(dp(c,48));
         view.setPadding(dp(c,7),dp(c,5),dp(c,7),dp(c,5));
     }
     static final class Backdrop extends FrameLayout {
         Backdrop(Context context){
             super(context);
-            setBackgroundColor(0xff0c0b10);
+            setBackgroundColor(CANVAS);
         }
     }
     /** Compatibility name for older views; returns an opaque flat panel. */
     static Drawable surface(Context context,float radius){
-        return panel(context,0xff17161d,0xff17161d,radius,0);
+        return panel(context,SURFACE,SURFACE,radius,0);
     }
     /** Compatibility name for older views; returns an opaque flat panel. */
     static Drawable buttonSurface(Context context,float radius,boolean primary){
-        return panel(context,primary?LIME:0xff211f29,0,radius,0);
+        return panel(context,primary?ACCENT:RAISED,0,radius,0);
     }
     static final class Slider extends SeekBar {
         private int neutralProgress;

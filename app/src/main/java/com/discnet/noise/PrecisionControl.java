@@ -20,34 +20,35 @@ final class PrecisionControl extends LinearLayout {
     PrecisionControl(Context c,int id,Listener listener){
         super(c);this.id=id;this.listener=listener;
         setOrientation(VERTICAL);
-        setPadding(dp(12),dp(7),dp(12),dp(5));
-        setBackground(EditorTheme.panel(c,0xff1c1a23,0,16,0));
+        setPadding(dp(10),0,dp(10),0);
+        setBackgroundColor(EditorTheme.SURFACE);
         setFocusable(false);
         LinearLayout title=new LinearLayout(c);title.setGravity(Gravity.CENTER_VERTICAL);
-        addView(title,new LayoutParams(-1,dp(30)));
+        title.setMinimumHeight(dp(48));
+        addView(title,new LayoutParams(-1,-2));
         label=new TextView(c);label.setText(AdjustmentSpec.NAMES[id]);label.setTextColor(EditorTheme.INK);
-        label.setTypeface(NoiseTypography.medium(c));label.setTextSize(13.5f);label.setGravity(Gravity.CENTER_VERTICAL);
-        label.setMaxLines(1);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        label.setTypeface(NoiseTypography.medium(c));label.setTextSize(15);label.setGravity(Gravity.CENTER_VERTICAL);
+        label.setMaxLines(2);label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         label.setContentDescription(AdjustmentSpec.NAMES[id]+", dois toques para restaurar");
-        title.addView(label,new LayoutParams(0,-1,1));
+        title.addView(label,new LayoutParams(0,-2,1));
 
         reset=new TextView(c);reset.setText("↺");reset.setTextColor(EditorTheme.MUTED);
         reset.setTextSize(20);reset.setGravity(Gravity.CENTER);reset.setContentDescription("Restaurar "+AdjustmentSpec.NAMES[id]);
-        title.addView(reset,new LayoutParams(dp(44),dp(40)));
+        title.addView(reset,new LayoutParams(dp(48),dp(48)));
         reset.setOnClickListener(v->restore());
 
-        value=new TextView(c);value.setTextColor(EditorTheme.LIME);value.setTextSize(12.5f);
+        value=new TextView(c);value.setTextColor(EditorTheme.LIME);value.setTextSize(14);
         value.setTypeface(NoiseTypography.medium(c));value.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         value.setMinWidth(dp(64));value.setPadding(dp(5),0,0,0);
         value.setContentDescription("Digitar valor de "+AdjustmentSpec.NAMES[id]);value.setFocusable(true);
-        title.addView(value,new LayoutParams(-2,dp(44)));
+        title.addView(value,new LayoutParams(-2,dp(48)));
         value.setOnClickListener(v->numeric());
 
         slider=new EditorTheme.Slider(c,EditorTheme.LIME);
         slider.setMax(Math.round((AdjustmentSpec.max(id)-AdjustmentSpec.min(id))*1000));
         ((EditorTheme.Slider)slider).neutral(Math.round((AdjustmentSpec.neutral(id)-AdjustmentSpec.min(id))*1000));
         slider.setContentDescription("Ajustar "+AdjustmentSpec.NAMES[id]);
-        addView(slider,new LayoutParams(-1,dp(37)));
+        addView(slider,new LayoutParams(-1,dp(48)));
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onStartTrackingTouch(SeekBar s){highlight(true);listener.begin();}
             public void onProgressChanged(SeekBar s,int progress,boolean user){
@@ -66,7 +67,7 @@ final class PrecisionControl extends LinearLayout {
     }
     private int dp(float n){return EditorTheme.dp(getContext(),n);}
     private void highlight(boolean active){
-        setBackground(EditorTheme.panel(getContext(),active?0xff30263b:0xff1c1a23,0,16,0));
+        setBackgroundColor(active?EditorTheme.RAISED:EditorTheme.SURFACE);
         label.setTextColor(active?EditorTheme.LIME:EditorTheme.INK);
     }
     private void restore(){listener.begin();listener.change(id,AdjustmentSpec.neutral(id));listener.end();}

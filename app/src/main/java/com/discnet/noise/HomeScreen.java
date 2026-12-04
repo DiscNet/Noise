@@ -12,274 +12,165 @@ import android.widget.*;
 
 /** Compact, responsive opening screen inspired by a softly lit physical sphere. */
 final class HomeScreen extends FrameLayout {
-    private final TextView recent;
     private final TextView resume;
     private final LinearLayout resumeGroup;
     private final OrganicBackdrop backdrop;
     private final Sphere sphere;
     private boolean hostActive, covered;
-    private final Runnable onImport,onCamera,onProjects,onSettings,onResume,onAdvanced;
-    HomeScreen(Context c,Runnable importAction,Runnable cameraAction,Runnable projectAction,Runnable settingsAction,Runnable resumeAction,Runnable advancedAction){
-        super(c);
-        onImport=importAction;onCamera=cameraAction;onProjects=projectAction;onSettings=settingsAction;onResume=resumeAction;onAdvanced=advancedAction;
-        setBackgroundColor(0xff0c0b10);
-        setClickable(true); // Empty space can carry a drag; child buttons keep their events.
-        backdrop=new OrganicBackdrop(c);
-        addView(backdrop,new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout page=new LinearLayout(c);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(20),dp(11),dp(20),dp(72));
-        addView(page,new FrameLayout.LayoutParams(-1,-1));
 
-        // Clear black-on-white editorial typography complements the ink
-        // artwork; the dark central circle and lower studio panel carry
-        // their own high-contrast white text.
+    HomeScreen(Context c,Runnable onImport,Runnable onCamera,Runnable onProjects,
+               Runnable onSettings,Runnable onResume,Runnable onAdvanced){
+        super(c);
+        setBackgroundColor(EditorTheme.PAPER);
+        setClickable(true);
+        backdrop=new OrganicBackdrop(c);
+        addView(backdrop,new LayoutParams(-1,-1));
+
+        ScrollView scroll=new ScrollView(c);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        // Keep the last action above the persistent bottom navigation, even at large font sizes.
+        scroll.setPadding(0,0,0,dp(76));
+        addView(scroll,new LayoutParams(-1,-1));
+        LinearLayout page=new LinearLayout(c);
+        page.setId(R.id.home_content);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(16),dp(12),dp(16),dp(6));
+        scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
+
         LinearLayout header=new LinearLayout(c);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        page.addView(header,new LinearLayout.LayoutParams(-1,dp(82)));
-        LinearLayout brand=new LinearLayout(c);
-        brand.setOrientation(LinearLayout.VERTICAL);
-        brand.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
-        TextView eyebrow=text("FOTOGRAFIA  ·  EDIÇÃO  ·  EXPERIMENTAÇÃO",9,0xff49464d);
-        eyebrow.setLetterSpacing(.12f);
-        brand.addView(eyebrow);
-        TextView logo=text("Noise!",34,0xff17171c);
-        logo.setTypeface(NoiseTypography.bold(c));logo.setLetterSpacing(-.055f);
-        brand.addView(logo);
-        TextView subtitle=text("Ferramentas criativas para sua imagem.",12,0xff51515b);
-        brand.addView(subtitle);
-        ImageView folders=IconArt.button(c,IconArt.FOLDER,"Meus projetos");
-        LinearLayout.LayoutParams folderParams=new LinearLayout.LayoutParams(dp(44),dp(44));
-        folderParams.rightMargin=dp(4);
-        header.addView(folders,folderParams);
-        folders.setImageDrawable(new IconArt(IconArt.FOLDER,OrbitalMaterial.BLACK));
-        homeHeaderButton(folders);
-        folders.setOnClickListener(v->onProjects.run());
-        ImageView settings=IconArt.button(c,IconArt.SETTINGS,"Configurações");
-        header.addView(settings,new LinearLayout.LayoutParams(dp(44),dp(44)));
-        settings.setImageDrawable(new IconArt(IconArt.SETTINGS,OrbitalMaterial.BLACK));
-        homeHeaderButton(settings);
-        settings.setOnClickListener(v->onSettings.run());
+        header.setPadding(dp(12),0,dp(4),0);
+        header.setBackground(EditorTheme.panel(c,EditorTheme.PAPER,0,7,0));
+        header.setMinimumHeight(dp(56));
+        page.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        TextView logo=text("Noise!",32,OrbitalMaterial.BLACK);
+        logo.setTypeface(NoiseTypography.bold(c));
+        logo.setLetterSpacing(-.055f);
+        header.addView(logo,new LinearLayout.LayoutParams(0,-2,1));
+        headerButton(header,IconArt.FOLDER,"Meus projetos",onProjects);
+        headerButton(header,IconArt.SETTINGS,"Configurações",onSettings);
 
         FrameLayout orbArea=new FrameLayout(c);
-        LinearLayout.LayoutParams orbParams=new LinearLayout.LayoutParams(-1,0,1);
-        orbParams.topMargin=dp(4);
-        orbParams.bottomMargin=dp(4);
-        page.addView(orbArea,orbParams);
+        float scale=getResources().getConfiguration().fontScale;
+        int orbHeight=dp(194*Math.max(1f,scale));
+        page.addView(orbArea,new LinearLayout.LayoutParams(-1,orbHeight,1));
         sphere=new Sphere(c);
-        orbArea.addView(sphere,new FrameLayout.LayoutParams(-1,-1));
-
-        LinearLayout sphLabels=new LinearLayout(c);
-        sphLabels.setOrientation(LinearLayout.VERTICAL);
-        sphLabels.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams centerLabels=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);
-        orbArea.addView(sphLabels,centerLabels);
-        TextView small=text("NOISE! STUDIO",10,0xffd8c2df);
-        small.setLetterSpacing(.13f);small.setGravity(Gravity.CENTER);
-        sphLabels.addView(small);
-        TextView start=text("Nova\ncriação",31,EditorTheme.INK);
+        orbArea.addView(sphere,new LayoutParams(-1,-1));
+        TextView start=text("Importar\nfoto",28,EditorTheme.INK);
         start.setGravity(Gravity.CENTER);
-        start.setTypeface(NoiseTypography.bold(c));start.setLetterSpacing(-.05f);
-        sphLabels.addView(start);
-        TextView hint=text("Toque para importar",12,0xffd6c3de);
-        hint.setGravity(Gravity.CENTER);hint.setPadding(0,dp(9),0,0);
-        sphLabels.addView(hint);
-
-        // On compact displays keep the artwork legible rather than packing
-        // ornamental labels and large type around a smaller hero circle.
-        orbArea.addOnLayoutChangeListener((view,l,t,r,b,ol,ot,oright,obottom)->{
-            int available=b-t;
-            boolean compact=available<dp(245);
-            boolean veryCompact=available<dp(175);
-            // Keep decoration out of the hero; scale only meaningful labels.
-            start.setTextSize(veryCompact?23:compact?27:31);
-            small.setVisibility(veryCompact?View.GONE:View.VISIBLE);
-            hint.setVisibility(veryCompact?View.GONE:View.VISIBLE);
-        });
-
-        orbArea.setClickable(true);orbArea.setFocusable(true);
+        start.setTypeface(NoiseTypography.bold(c));
+        start.setLetterSpacing(-.04f);
+        start.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        orbArea.addView(start,new LayoutParams(-1,-1));
+        orbArea.setClickable(true);
+        orbArea.setFocusable(true);
         orbArea.setContentDescription("Nova criação: importar imagem para edição");
         orbArea.setOnTouchListener((v,event)->{
-            // Only the circle is actionable; taps on its rectangular host
-            // must not unexpectedly open the image editor.
-            float radius=Math.min(Math.min(orbArea.getWidth()*.40f,
-                orbArea.getHeight()*.40f),dp(188));
-            float dx=event.getX()-orbArea.getWidth()*.5f;
-            float dy=event.getY()-orbArea.getHeight()*.5f;
+            float radius=Math.min(Math.min(v.getWidth()*.40f,v.getHeight()*.40f),dp(188));
+            float dx=event.getX()-v.getWidth()*.5f,dy=event.getY()-v.getHeight()*.5f;
             return dx*dx+dy*dy>radius*radius;
         });
-        orbArea.setOnClickListener(v->{
-            orbArea.animate().cancel();
-            orbArea.animate().scaleX(.975f).scaleY(.975f).setDuration(95).withEndAction(()->{
-                orbArea.animate().scaleX(1f).scaleY(1f).setDuration(180).start();
-                onImport.run();
-            }).start();
-        });
+        orbArea.setOnClickListener(v->onImport.run());
 
         LinearLayout lower=new LinearLayout(c);
         lower.setOrientation(LinearLayout.VERTICAL);
-        lower.setPadding(dp(15),dp(12),dp(15),dp(13));
-        GradientDrawable panel=new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            new int[]{0xf41a1a1f,0xf5222229,0xf516171d});
-        panel.setCornerRadius(dp(7));
-        panel.setStroke(Math.max(1,dp(1)),0x7e77737e);
-        lower.setBackground(panel);
+        lower.setPadding(dp(14),dp(6),dp(14),dp(14));
+        lower.setBackground(EditorTheme.panel(c,EditorTheme.SURFACE,0,7,0));
         page.addView(lower,new LinearLayout.LayoutParams(-1,-2));
-
         LinearLayout sectionHeader=new LinearLayout(c);
         sectionHeader.setGravity(Gravity.CENTER_VERTICAL);
-        lower.addView(sectionHeader,new LinearLayout.LayoutParams(-1,dp(33)));
-        TextView section=text("Comece por aqui",17,EditorTheme.INK);
+        lower.addView(sectionHeader,new LinearLayout.LayoutParams(-1,-2));
+        TextView section=text("Ferramentas",17,EditorTheme.INK);
         section.setTypeface(NoiseTypography.bold(c));
         sectionHeader.addView(section,new LinearLayout.LayoutParams(0,-2,1));
-        TextView tag=eyebrow("ADVANCED STUDIO  ›",10);
-        tag.setTextColor(0xfff6eaff);
-        tag.setBackgroundColor(0xff513669);
-        tag.setGravity(Gravity.CENTER);
-        tag.setPadding(dp(9),dp(3),dp(9),dp(3));
-        tag.setMinHeight(dp(32));
-        tag.setContentDescription("Abrir Noise! Advanced Studio");
-        tag.setOnClickListener(v->onAdvanced.run());
-        sectionHeader.addView(tag);
+        TextView advanced=text("Advanced Studio",14,EditorTheme.ACCENT);
+        advanced.setTypeface(NoiseTypography.medium(c));
+        advanced.setMinHeight(dp(48));
+        advanced.setGravity(Gravity.CENTER);
+        advanced.setFocusable(true);
+        advanced.setPadding(dp(6),0,dp(6),0);
+        advanced.setContentDescription("Abrir Noise! Advanced Studio");
+        advanced.setBackground(new RippleDrawable(ColorStateList.valueOf(0x28ffffff),
+            EditorTheme.panel(c,EditorTheme.SURFACE,0,4,0),null));
+        advanced.setOnClickListener(v->onAdvanced.run());
+        sectionHeader.addView(advanced,new LinearLayout.LayoutParams(-2,-2));
 
-        // These two surfaces are real paths into the editor and camera.
-        LinearLayout entryRow=new LinearLayout(c);
-        entryRow.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams entryParams=new LinearLayout.LayoutParams(-1,dp(77));
-        entryParams.topMargin=dp(4);
-        lower.addView(entryRow,entryParams);
-        FrameLayout importTile=actionTile(c,IconArt.PHOTO,"Editar foto",
-            "Luz, cor e textura",true,onImport);
-        LinearLayout.LayoutParams importParams=new LinearLayout.LayoutParams(0,-1,1);
-        importParams.rightMargin=dp(5);
-        entryRow.addView(importTile,importParams);
-        FrameLayout cameraTile=actionTile(c,IconArt.CAMERA,"Câmera",
-            "Capture e experimente",false,onCamera);
-        LinearLayout.LayoutParams cameraParams=new LinearLayout.LayoutParams(0,-1,1);
-        cameraParams.leftMargin=dp(5);
-        entryRow.addView(cameraTile,cameraParams);
+        LinearLayout entries=new LinearLayout(c);
+        entries.setBaselineAligned(false);
+        lower.addView(entries,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,-1,1);
+        first.setMarginEnd(dp(8));
+        entries.addView(actionTile(IconArt.PHOTO,"Editar foto","Da galeria",true,onImport),first);
+        entries.addView(actionTile(IconArt.CAMERA,"Câmera","Capturar foto",false,onCamera),
+            new LinearLayout.LayoutParams(0,-1,1));
 
         resumeGroup=new LinearLayout(c);
         resumeGroup.setOrientation(LinearLayout.VERTICAL);
+        resumeGroup.setPadding(0,dp(12),0,0);
         resumeGroup.setVisibility(View.GONE);
-        LinearLayout.LayoutParams recentParams=new LinearLayout.LayoutParams(-1,-2);
-        recentParams.topMargin=dp(9);
-        lower.addView(resumeGroup,recentParams);
-        LinearLayout resumeHead=new LinearLayout(c);
-        resumeHead.setGravity(Gravity.CENTER_VERTICAL);
-        resumeGroup.addView(resumeHead,new LinearLayout.LayoutParams(-1,dp(24)));
-        TextView resumeTitle=text("CONTINUE CRIANDO",10,0xffc6b3d5);
-        resumeTitle.setLetterSpacing(.15f);
-        resumeHead.addView(resumeTitle,new LinearLayout.LayoutParams(0,-2,1));
-        recent=text("Seus projetos locais",11,EditorTheme.MUTED);
-        recent.setMaxLines(1);recent.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        resumeHead.addView(recent);
-        resume=text("",13,EditorTheme.INK);
-        resume.setTypeface(NoiseTypography.medium(c));
+        lower.addView(resumeGroup,new LinearLayout.LayoutParams(-1,-2));
+        resumeGroup.addView(text("Continuar projeto",13,EditorTheme.MUTED));
+        resume=text("",15,EditorTheme.INK);
         resume.setGravity(Gravity.CENTER_VERTICAL);
-        resume.setPadding(dp(13),0,dp(13),0);
-        resume.setTextColor(OrbitalMaterial.BLACK);
-        resume.setBackground(homeSurface(OrbitalMaterial.WHITE,4));
-        resume.setMinHeight(dp(43));
+        resume.setTypeface(NoiseTypography.medium(c));
         resume.setSingleLine(true);
         resume.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        resumeGroup.addView(resume,new LinearLayout.LayoutParams(-1,dp(43)));
+        resume.setMinHeight(dp(48));
+        resume.setFocusable(true);
         resume.setOnClickListener(v->onResume.run());
-        resume.setContentDescription("Retomar último projeto");
+        resumeGroup.addView(resume,new LinearLayout.LayoutParams(-1,-2));
+    }
 
-        LinearLayout nav=new LinearLayout(c);
-        nav.setGravity(Gravity.CENTER);
-        nav.setBackground(homeSurface(OrbitalMaterial.DARK_PURPLE,5));
-        LinearLayout.LayoutParams navParams=new LinearLayout.LayoutParams(-1,dp(49));
-        navParams.topMargin=dp(8);
-        page.addView(nav,navParams);
-        navButton(nav,"Início",IconArt.PHOTO,()->{},true);
-        navButton(nav,"Biblioteca",IconArt.GALLERY,onImport,false);
-        navButton(nav,"Projetos",IconArt.FOLDER,onProjects,false);
-        // MainActivity owns one persistent bar across all studio pages.
-        nav.setVisibility(View.GONE);
+    private void headerButton(LinearLayout header,int icon,String label,Runnable action){
+        Context c=getContext();
+        ImageView button=IconArt.button(c,icon,label);
+        button.setImageDrawable(new IconArt(icon,OrbitalMaterial.BLACK));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x227235ae),
+            EditorTheme.panel(c,EditorTheme.PAPER,0,4,0),null));
+        button.setTooltipText(label);
+        button.setOnClickListener(v->action.run());
+        header.addView(button,new LinearLayout.LayoutParams(dp(48),dp(48)));
     }
-    /** Home surfaces use opaque graphite, with no glass or noise overlay. */
-    private GradientDrawable homeSurface(int color,float radius){
-        GradientDrawable d=new GradientDrawable();
-        d.setColor(color);d.setCornerRadius(dp(radius));
-        d.setStroke(dp(1),0x66433a4b);
-        return d;
-    }
-    private void homeHeaderButton(ImageView icon){
-        icon.setBackground(new RippleDrawable(ColorStateList.valueOf(0x237235ae),
-            homeSurface(OrbitalMaterial.WHITE,4),null));
-    }
-    private FrameLayout actionTile(Context c,int icon,String title,String subtitle,
-                                   boolean primary,Runnable action){
-        FrameLayout tile=new FrameLayout(c);
-        GradientDrawable material=new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            primary?new int[]{OrbitalMaterial.WHITE,0xffe9d9f7}
-                   :new int[]{OrbitalMaterial.PURPLE,OrbitalMaterial.DARK_PURPLE});
-        material.setCornerRadius(dp(4));
-        material.setStroke(Math.max(1,dp(1)),
-            primary?0xffe7d0fa:0xff9060ba);
-        tile.setBackground(new RippleDrawable(
-            ColorStateList.valueOf(primary?0x26ffffff:0x1bffffff),material,null));
-        tile.setClickable(true);
+
+    private View actionTile(int icon,String title,String subtitle,boolean light,Runnable action){
+        Context c=getContext();
+        int foreground=light?OrbitalMaterial.BLACK:EditorTheme.INK;
+        GradientDrawable fill=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+            light?new int[]{OrbitalMaterial.WHITE,EditorTheme.PAPER}:
+                  new int[]{OrbitalMaterial.PURPLE,OrbitalMaterial.DARK_PURPLE});
+        fill.setCornerRadius(dp(4));
+        LinearLayout tile=new LinearLayout(c);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setMinimumHeight(dp(82));
+        tile.setPadding(dp(12),dp(9),dp(12),dp(9));
+        tile.setBackground(new RippleDrawable(ColorStateList.valueOf(light?0x20000000:0x30ffffff),fill,null));
         tile.setFocusable(true);
         tile.setContentDescription(title+": "+subtitle);
-        LinearLayout column=new LinearLayout(c);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setGravity(Gravity.CENTER_VERTICAL);
-        column.setPadding(dp(12),dp(7),dp(12),dp(7));
-        tile.addView(column,new FrameLayout.LayoutParams(-1,-1));
-        LinearLayout line=new LinearLayout(c);line.setGravity(Gravity.CENTER_VERTICAL);
-        column.addView(line,new LinearLayout.LayoutParams(-1,dp(25)));
-        ImageView glyph=new ImageView(c);
-        glyph.setImageDrawable(new IconArt(icon,primary?OrbitalMaterial.BLACK:OrbitalMaterial.WHITE));
-        glyph.setContentDescription(title);
-        line.addView(glyph,new LinearLayout.LayoutParams(dp(18),dp(18)));
-        TextView arrow=text("↗",15,primary?OrbitalMaterial.BLACK:OrbitalMaterial.WHITE);
-        arrow.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-        line.addView(arrow,new LinearLayout.LayoutParams(0,-1,1));
-        TextView label=text(title,14,primary?OrbitalMaterial.BLACK:OrbitalMaterial.WHITE);
-        label.setTypeface(NoiseTypography.bold(c));
-        column.addView(label);
-        TextView detail=text(subtitle,10,primary?0xff39244e:0xffefe0ff);
-        detail.setSingleLine(true);
-        detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        column.addView(detail);
         tile.setOnClickListener(v->action.run());
+        ImageView glyph=new ImageView(c);
+        glyph.setImageDrawable(new IconArt(icon,foreground));
+        glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        tile.addView(glyph,new LinearLayout.LayoutParams(dp(20),dp(20)));
+        TextView label=text(title,16,foreground);
+        label.setTypeface(NoiseTypography.bold(c));
+        tile.addView(label);
+        tile.addView(text(subtitle,13,light?0xff514658:0xffeee0fc));
         return tile;
     }
-    private TextView eyebrow(String value,int size){
-        TextView t=text(value,size,0xffc1a9d1);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setLetterSpacing(.12f);
-        t.setPadding(dp(7),0,dp(7),0);
-        return t;
-    }
+
     private int dp(float d){return EditorTheme.dp(getContext(),d);}
-    private TextView text(String s,int size,int color){TextView t=new TextView(getContext());t.setTypeface(NoiseTypography.regular(getContext()));t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
-    private void navButton(LinearLayout nav,String name,int icon,Runnable r,boolean selected){
-        LinearLayout b=new LinearLayout(getContext());b.setGravity(Gravity.CENTER);b.setOrientation(LinearLayout.VERTICAL);
-        ImageView image=new ImageView(getContext());
-        image.setImageDrawable(new IconArt(icon,selected?OrbitalMaterial.BLACK:OrbitalMaterial.WHITE));
-        b.addView(image,new LinearLayout.LayoutParams(dp(19),dp(19)));
-        TextView label=text(name,11,selected?OrbitalMaterial.BLACK:OrbitalMaterial.WHITE);label.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,dp(24));b.addView(label,p);
-        b.setBackground(homeSurface(selected?OrbitalMaterial.WHITE:OrbitalMaterial.DEEP_PURPLE,4));
-        LinearLayout.LayoutParams navItem=new LinearLayout.LayoutParams(0,dp(49),1);
-        navItem.setMargins(dp(2),dp(2),dp(2),0);
-        nav.addView(b,navItem);
-        b.setClickable(true);b.setFocusable(true);b.setContentDescription(name);
-        b.setOnClickListener(v->r.run());
+    private TextView text(String value,int size,int color){
+        TextView t=new TextView(getContext());
+        t.setTypeface(NoiseTypography.regular(getContext()));
+        t.setText(value);t.setTextSize(size);t.setTextColor(color);
+        return t;
     }
     void setRecent(String name){
         boolean ready=name!=null&&!name.trim().isEmpty();
-        // No large disabled "empty project" card on a first launch.
         resumeGroup.setVisibility(ready?View.VISIBLE:View.GONE);
-        recent.setText(ready?"Seu último projeto":"");
-        resume.setText(ready?name+"    ›":"");
+        resume.setText(ready?name:"");
         resume.setEnabled(ready);
         resume.setContentDescription(ready?"Retomar projeto "+name:"Nenhum projeto recente");
     }

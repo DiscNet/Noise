@@ -48,7 +48,7 @@ public class NoiseSmokeTest extends Instrumentation {
             saveScreenshot("noise-home.png");
             // Home V1.30.3: check the central surface is geometrically a
             // single, responsive circle with a continuous, restrained rim.
-            ViewGroup homePage=(ViewGroup)home.getChildAt(1);
+            ViewGroup homePage=home.findViewById(R.id.home_content);
             ViewGroup orbRegion=(ViewGroup)homePage.getChildAt(1);
             View homeCircle=orbRegion.getChildAt(0);
             require(homeCircle.getClass().getSimpleName().equals("Sphere"),
@@ -154,7 +154,7 @@ public class NoiseSmokeTest extends Instrumentation {
                 studio[0].layout(0,0,dp320,dp570);
                 studio[0].setRecent(null);
             });
-            ViewGroup studioPage=(ViewGroup)studio[0].getChildAt(1);
+            ViewGroup studioPage=studio[0].findViewById(R.id.home_content);
             ViewGroup studioOrb=(ViewGroup)studioPage.getChildAt(1);
             require(studioOrb.getChildAt(0).getClass().getSimpleName().equals("Sphere"),
                 "New home keeps the one-piece animated Noise sphere");
@@ -163,6 +163,9 @@ public class NoiseSmokeTest extends Instrumentation {
             ViewGroup actionRow=(ViewGroup)entrySurface.getChildAt(1);
             require(actionRow.getChildCount()==2,"Only two coherent primary actions");
             View editCard=actionRow.getChildAt(0),cameraCard=actionRow.getChildAt(1);
+            require(editCard.getHeight()>=Math.round(48*homeDensity)
+                &&cameraCard.getHeight()>=Math.round(48*homeDensity),
+                "Home actions retain touch targets on a compact screen");
             require(editCard.isClickable()&&cameraCard.isClickable()
                 &&editCard.getContentDescription().toString().contains("Editar foto")
                 &&cameraCard.getContentDescription().toString().contains("Câmera"),

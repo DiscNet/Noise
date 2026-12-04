@@ -56,34 +56,34 @@ final class GalleryScreen extends FrameLayout {
     GalleryScreen(Activity a,Listener listener,boolean picker){
         super(a);activity=a;this.listener=listener;pickerMode=picker;
         media=new MediaLibrary(a);
-        setBackgroundColor(0xff080808);
+        setBackgroundColor(EditorTheme.CANVAS);
         LinearLayout page=new LinearLayout(a);
-        page.setPadding(dp(10),dp(7),dp(10),dp(picker?12:75));
+        page.setPadding(dp(16),dp(12),dp(16),dp(picker?12:76));
         page.setOrientation(LinearLayout.VERTICAL);
         addView(page,new LayoutParams(-1,-1));
         LinearLayout head=new LinearLayout(a);head.setGravity(Gravity.CENTER_VERTICAL);
         page.addView(head,new LinearLayout.LayoutParams(-1,dp(55)));
         ImageView back=IconArt.button(a,IconArt.BACK,"Voltar");
-        back.setBackgroundColor(Color.TRANSPARENT);
+        back.setTooltipText(back.getContentDescription());
         back.setImageDrawable(new IconArt(IconArt.BACK,0xffffffff));
-        head.addView(back,new LinearLayout.LayoutParams(dp(44),dp(44)));
+        head.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         back.setOnClickListener(v->listener.onClose());
         TextView title=label(picker?"Escolher imagem":"Galeria",24,0xffffffff);
         title.setTypeface(NoiseTypography.bold(a));
         LinearLayout.LayoutParams titleLp=new LinearLayout.LayoutParams(0,-1,1);
         titleLp.leftMargin=dp(9);head.addView(title,titleLp);
         ImageView sys=IconArt.button(a,IconArt.GALLERY,"Selecionar pelo Android");
-        sys.setBackgroundColor(Color.TRANSPARENT);
-        sys.setImageDrawable(new IconArt(IconArt.GALLERY,0xffdedede));
-        head.addView(sys,new LinearLayout.LayoutParams(dp(44),dp(44)));
+        sys.setTooltipText(sys.getContentDescription());
+        sys.setImageDrawable(new IconArt(IconArt.GALLERY,EditorTheme.MUTED));
+        head.addView(sys,new LinearLayout.LayoutParams(dp(48),dp(48)));
         sys.setOnClickListener(v->listener.onSystemGallery());
 
-        albums=new Spinner(a);
+        albums=new Spinner(a,Spinner.MODE_DROPDOWN);
         albums.setContentDescription("Álbuns e pastas");
         GradientDrawable pick=new GradientDrawable();
-        pick.setColor(0xff202020);pick.setCornerRadius(dp(8));
+        pick.setColor(EditorTheme.SURFACE);pick.setCornerRadius(dp(8));
         albums.setBackground(pick);
-        LinearLayout.LayoutParams al=new LinearLayout.LayoutParams(-1,dp(45));
+        LinearLayout.LayoutParams al=new LinearLayout.LayoutParams(-1,dp(48));
         al.bottomMargin=dp(7);page.addView(albums,al);
         titles.add("Todas as fotos");keys.add("");
         showAlbums();
@@ -95,9 +95,11 @@ final class GalleryScreen extends FrameLayout {
                 if(!bucket.equals(selectedBucket)){selectedBucket=bucket;loadFirstPage(true);}
             }
         });
-        notice=label("Carregando fotografias…",13,0xffb4b4b4);
+        notice=label("Carregando fotografias…",14,EditorTheme.MUTED);
+        notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        notice.setPadding(dp(8),dp(10),dp(8),dp(10));
         notice.setGravity(Gravity.CENTER);
-        page.addView(notice,new LinearLayout.LayoutParams(-1,dp(35)));
+        page.addView(notice,new LinearLayout.LayoutParams(-1,-2));
         grid=new RecyclerView(a);
         grid.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         grid.setItemAnimator(null);
@@ -120,8 +122,8 @@ final class GalleryScreen extends FrameLayout {
         });
         page.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         actions=new LinearLayout(a);actions.setGravity(Gravity.CENTER_VERTICAL);
-        TextView grant=button("Permitir acesso");
-        TextView external=button("Seletor do Android");
+        TextView grant=button("Permitir acesso",true);
+        TextView external=button("Seletor do Android",false);
         LinearLayout.LayoutParams weight=new LinearLayout.LayoutParams(0,dp(50),1);
         actions.addView(grant,weight);
         LinearLayout.LayoutParams wt2=new LinearLayout.LayoutParams(0,dp(50),1);
@@ -140,12 +142,15 @@ final class GalleryScreen extends FrameLayout {
     private TextView label(String value,int size,int color){
         TextView text=new TextView(activity);
         text.setText(value);text.setTextSize(size);text.setTextColor(color);
+        text.setTypeface(NoiseTypography.regular(activity));
         text.setGravity(Gravity.CENTER_VERTICAL);
         return text;
     }
-    private TextView button(String title){
-        TextView t=label(title,13,0xffffffff);
-        t.setGravity(Gravity.CENTER);t.setBackgroundColor(0xff242424);
+    private TextView button(String title,boolean primary){
+        TextView t=label(title,14,primary?EditorTheme.ON_ACCENT:EditorTheme.INK);
+        EditorTheme.button(t,primary);
+        t.setTypeface(NoiseTypography.medium(activity));
+        t.setGravity(Gravity.CENTER);
         return t;
     }
     private int dp(float n){return EditorTheme.dp(activity,n);}
@@ -166,7 +171,11 @@ final class GalleryScreen extends FrameLayout {
             android.R.layout.simple_spinner_dropdown_item,titles){
             @Override public View getView(int pos,View v,android.view.ViewGroup parent){
                 TextView label=(TextView)super.getView(pos,v,parent);
-                label.setTextColor(Color.WHITE);
+                label.setTextColor(EditorTheme.INK);
+                label.setTypeface(NoiseTypography.medium(activity));
+                IconArt arrow=new IconArt(IconArt.EXPAND,EditorTheme.MUTED);
+                arrow.setBounds(0,0,dp(18),dp(18));
+                label.setCompoundDrawablesRelative(null,null,arrow,null);
                 label.setPadding(dp(13),0,dp(10),0);
                 return label;
             }
@@ -181,7 +190,9 @@ final class GalleryScreen extends FrameLayout {
         permission=hasAccess;
         if(!changed)return; // preserves scroll position and decoded thumbnails between tabs
         ready=true;actions.setVisibility(hasAccess?GONE:VISIBLE);
+        albums.setVisibility(hasAccess?VISIBLE:GONE);
         if(!hasAccess){
+            ++generation;loading=false;
             rows.clear();photos.clear();adapter.notifyDataSetChanged();
             notice.setText("Permita acesso às fotografias ou use o seletor Android.");
             notice.setVisibility(VISIBLE);return;
@@ -296,7 +307,7 @@ final class GalleryScreen extends FrameLayout {
         @Override public int getItemViewType(int p){return rows.get(p).photo==null?0:1;}
         @Override public RecyclerView.ViewHolder onCreateViewHolder(android.view.ViewGroup parent,int type){
             if(type==0){
-                TextView t=label("",14,0xfff4f4f4);
+                TextView t=label("",15,EditorTheme.INK);
                 t.setTypeface(NoiseTypography.medium(activity));
                 t.setPadding(dp(3),dp(10),0,dp(5));
                 return new RecyclerView.ViewHolder(t){};
@@ -304,7 +315,7 @@ final class GalleryScreen extends FrameLayout {
             ImageView view=new ImageView(activity);
             view.setScaleType(ImageView.ScaleType.CENTER_CROP);
             GradientDrawable bg=new GradientDrawable();
-            bg.setColor(0xff222222);bg.setCornerRadius(dp(7));
+            bg.setColor(EditorTheme.SURFACE);bg.setCornerRadius(dp(4));
             view.setBackground(bg);view.setClipToOutline(true);
             return new RecyclerView.ViewHolder(view){};
         }
@@ -316,7 +327,7 @@ final class GalleryScreen extends FrameLayout {
                 return;
             }
             ImageView cell=(ImageView)h.itemView;
-            int tileSize=Math.max(dp(68),(getWidth()-dp(25))/Math.max(1,columns)-dp(5));
+            int tileSize=Math.max(dp(48),grid.getWidth()/Math.max(1,columns)-dp(4));
             int span=item.featured&&columns>=3?2:1;
             int height=span==2?Math.round(tileSize*1.42f):tileSize;
             RecyclerView.LayoutParams p=new RecyclerView.LayoutParams(-1,height);
