@@ -71,6 +71,19 @@ final class PrecisionControl extends LinearLayout {
         label.setOnTouchListener((v,e)->gestures.onTouchEvent(e));
         label.setOnClickListener(v->numeric());
     }
+    void showRange(){
+        label.setText(AdjustmentSpec.format(id,AdjustmentSpec.min(id))+"  –  "+
+            AdjustmentSpec.format(id,AdjustmentSpec.max(id)));
+        label.setTypeface(NoiseTypography.regular(getContext()));
+        label.setTextColor(EditorTheme.MUTED);
+        label.setTextSize(13);
+    }
+    void showName(){
+        label.setText(AdjustmentSpec.NAMES[id]);
+        label.setTypeface(NoiseTypography.medium(getContext()));
+        label.setTextColor(EditorTheme.INK);
+        label.setTextSize(15);
+    }
     private int dp(float n){return EditorTheme.dp(getContext(),n);}
     private void highlight(boolean active){
         setBackgroundColor(active?EditorTheme.RAISED:EditorTheme.SURFACE);

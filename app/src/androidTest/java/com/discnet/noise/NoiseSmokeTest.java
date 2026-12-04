@@ -483,6 +483,15 @@ public class NoiseSmokeTest extends Instrumentation {
                 require(visiblePanel.handle.isShown()
                     && visiblePanel.handle.getText().toString().equals(AdjustmentSpec.CATEGORIES[visiblePanel.category]),
                     "Editor identifies the active adjustments above the scrollable controls");
+                TextView[] categories=(TextView[])field(activity,"tabs");
+                require(categories[0].getPaddingLeft()>=EditorTheme.dp(activity,12)
+                    && categories[1].getPaddingRight()>=EditorTheme.dp(activity,12),
+                    "Active and inactive category labels retain horizontal spacing");
+                HorizontalScrollView parameterStrip=(HorizontalScrollView)findDescendant(visiblePanel,HorizontalScrollView.class);
+                ViewGroup parameterOptions=(ViewGroup)parameterStrip.getChildAt(0);
+                require(parameterOptions.getChildAt(0).getPaddingLeft()>=EditorTheme.dp(activity,12)
+                    && parameterOptions.getChildAt(1).getPaddingRight()>=EditorTheme.dp(activity,12),
+                    "Applying selected backgrounds preserves spacing between adjustment names");
                 verifyEditorOptics(activity);
                 saveScreenshot("noise-panel.png");
                 runOnMainSync(()->{activity.effectChosen(2);activity.begin();activity.change(10,.85f);activity.end();});

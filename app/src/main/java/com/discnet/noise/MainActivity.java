@@ -113,6 +113,7 @@ public class MainActivity extends Activity implements EditorPanel.Host {
         save=addIcon(topBar,IconArt.SAVE,"Exportar imagem",this::showExport);
         save.setImageDrawable(new IconArt(IconArt.SAVE,EditorTheme.ON_ACCENT));
         save.setBackground(new android.graphics.drawable.InsetDrawable(EditorTheme.touchSurface(this,EditorTheme.ACCENT,17),dp(5)));
+        save.setPadding(dp(13),dp(13),dp(13),dp(13));
         ImageView menu=addIcon(topBar,IconArt.MORE,"Mais opções",()->{});menu.setOnClickListener(v->showMenu(menu));
         editorStage=new FrameLayout(this);preview=new EditorSurface(this,new EditorSurface.Listener(){
             public void ready(int maximum){maxTexture=Math.min(4096,maximum);}
@@ -144,7 +145,9 @@ public class MainActivity extends Activity implements EditorPanel.Host {
             tab.setGravity(Gravity.CENTER);
             tab.setPadding(dp(12),0,dp(12),0);
             tab.setMinWidth(dp(48));
-            strip.addView(tab,new LinearLayout.LayoutParams(-2,-1));
+            LinearLayout.LayoutParams itemSize=new LinearLayout.LayoutParams(-2,-1);
+            itemSize.setMarginEnd(dp(4));
+            strip.addView(tab,itemSize);
             tabs[i]=tab;
             tab.setOnClickListener(v->selectCategory(group));
         }
@@ -176,6 +179,7 @@ public class MainActivity extends Activity implements EditorPanel.Host {
             tab.setTextColor(active?EditorTheme.ACCENT:EditorTheme.MUTED);
             tab.setBackground(new android.graphics.drawable.InsetDrawable(
                 EditorTheme.touchSurface(this,active?EditorTheme.RAISED:EditorTheme.CANVAS,20),0,dp(7),0,dp(7)));
+            tab.setPadding(dp(13),0,dp(13),0);
         }
         TextView selected=tabs[group];
         categoryScroll.post(()->categoryScroll.scrollTo(

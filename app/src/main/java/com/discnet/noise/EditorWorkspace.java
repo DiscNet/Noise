@@ -47,7 +47,7 @@ final class EditorWorkspace extends ViewGroup {
             int minPreview=Math.min(available,EditorTheme.dp(getContext(),150));
             int maxPanel=Math.max(EditorTheme.dp(getContext(),48),available-minPreview);
             int ph=Math.max(EditorTheme.dp(getContext(),48),Math.min(
-                sheetTouched?panelHeight:Math.min(EditorTheme.dp(getContext(),246*getResources().getConfiguration().fontScale),Math.round(available*.45f)),
+                sheetTouched?panelHeight:Math.min(EditorTheme.dp(getContext(),218*getResources().getConfiguration().fontScale),Math.round(available*.45f)),
                 maxPanel));
             exact(panel,w,ph);exact(stage,w,available-ph);
         }

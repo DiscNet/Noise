@@ -176,19 +176,23 @@ final class EditorPanel extends LinearLayout {
             option.setPadding(dp(12),dp(3),dp(12),dp(3));
             option.setFocusable(true);
             setParameterStyle(option,i==current);
-            options.addView(option,new LayoutParams(-2,-2));
+            LayoutParams width=new LayoutParams(-2,-2);
+            width.setMarginEnd(dp(4));
+            options.addView(option,width);
             option.setOnClickListener(v->{
                 setParameterStyle((TextView)options.getChildAt(parameterIndex[section]),false);
                 parameterIndex[section]=position;
                 setParameterStyle(option,true);
                 detail.removeAllViews();
                 addTo(ids[position],detail);
+                rows[ids[position]].showRange();
                 picker.smoothScrollTo(option.getLeft()-(picker.getWidth()-option.getWidth())/2,0);
             });
         }
         TextView selected=(TextView)options.getChildAt(current);
         picker.post(()->picker.scrollTo(selected.getLeft()-(picker.getWidth()-selected.getWidth())/2,0));
         addTo(ids[current],detail);
+        rows[ids[current]].showRange();
     }
     private void setParameterStyle(TextView option,boolean selected){
         option.setSelected(selected);
@@ -197,6 +201,7 @@ final class EditorPanel extends LinearLayout {
         option.setBackground(new android.graphics.drawable.InsetDrawable(
             EditorTheme.touchSurface(getContext(),selected?EditorTheme.RAISED:EditorTheme.SURFACE,6),
             0,dp(7),0,dp(7)));
+        option.setPadding(dp(12),dp(3),dp(12),dp(3));
     }
     /** Color wheels and curves are actual persistent per-pixel GPU controls. */
     private void colorGradeTools(EditorDocument doc){
@@ -279,6 +284,7 @@ final class EditorPanel extends LinearLayout {
     private void addTo(int id,LinearLayout destination){
         PrecisionControl row=rows[id];
         if(row.getParent()!=null)((ViewGroup)row.getParent()).removeView(row);
+        row.showName();
         row.bind(host.document());
         LayoutParams p=new LayoutParams(-1,-2);p.bottomMargin=dp(8);
         destination.addView(row,p);
