@@ -1,10 +1,7 @@
 package com.discnet.noise;
 
 import android.app.Activity;
-import android.content.res.ColorStateList;
 import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.*;
 import android.view.*;
@@ -50,70 +47,77 @@ final class PhotoViewer extends FrameLayout {
         addView(image,new LayoutParams(-1,-1));
 
         header=new LinearLayout(a);header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(12),0,dp(16),0);
-        header.setBackgroundColor(0x88080808);
-        LayoutParams hp=new LayoutParams(-1,dp(64),Gravity.TOP);
+        header.setPadding(dp(8),dp(4),dp(16),dp(4));
+        header.setBackgroundColor(EditorTheme.CANVAS);
+        LayoutParams hp=new LayoutParams(-1,-2,Gravity.TOP);
         addView(header,hp);
         ImageView back=IconArt.button(a,IconArt.BACK,"Voltar à galeria");
-        back.setBackground(circle());
+        back.setBackground(EditorTheme.touchSurface(a,EditorTheme.CANVAS,8));
         back.setImageDrawable(new IconArt(IconArt.BACK,0xffffffff));
-        header.addView(back,new LinearLayout.LayoutParams(dp(46),dp(46)));
+        header.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         back.setOnClickListener(v->actions.back());
         LinearLayout text=new LinearLayout(a);text.setOrientation(LinearLayout.VERTICAL);
         text.setPadding(dp(14),0,0,0);
         header.addView(text,new LinearLayout.LayoutParams(0,-2,1));
-        title=label("Fotografia",14,0xffeeeeee);
+        title=label("Fotografia",16,EditorTheme.INK);
+        title.setTypeface(NoiseTypography.bold(a));
         title.setSingleLine(true);title.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         text.addView(title);
-        counter=label("",12,0xffa9a9a9);text.addView(counter);
+        counter=label("",13,EditorTheme.MUTED);text.addView(counter);
 
         footer=new LinearLayout(a);footer.setGravity(Gravity.CENTER);
-        footer.setPadding(dp(18),dp(12),dp(18),dp(24));
-        footer.setBackgroundColor(0x88080808);
-        LayoutParams fp=new LayoutParams(-1,dp(99),Gravity.BOTTOM);
+        footer.setPadding(dp(8),dp(8),dp(8),dp(8));
+        footer.setBackgroundColor(EditorTheme.SURFACE);
+        LayoutParams fp=new LayoutParams(-1,-2,Gravity.BOTTOM);
         addView(footer,fp);
         makeAction(IconArt.SAVE,"Baixar",()->actions.download(current()));
-        makeAction(IconArt.RESIZE,"Editar",()->actions.edit(current().uri));
+        makeAction(IconArt.EDIT,"Editar",()->actions.edit(current().uri));
         makeAction(IconArt.SHARE,"Compartilhar",()->actions.share(current().uri));
 
-        feedback=label("",12,0xffffffff);
+        feedback=label("",14,EditorTheme.INK);
         feedback.setGravity(Gravity.CENTER);
         feedback.setPadding(dp(12),dp(7),dp(12),dp(7));
-        feedback.setBackground(pill());
+        feedback.setBackground(EditorTheme.panel(a,EditorTheme.RAISED,0,8,0));
+        feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         feedback.setVisibility(GONE);
-        LayoutParams fb=new LayoutParams(-2,dp(37),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        LayoutParams fb=new LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         fb.bottomMargin=dp(111);
         addView(feedback,fb);
+        footer.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            int desired=b-t+dp(10);
+            if(fb.bottomMargin!=desired){fb.bottomMargin=desired;feedback.setLayoutParams(fb);}
+        });
         render();
     }
     private MediaLibrary.Photo current(){return items.get(index);}
     private void makeAction(int icon,String description,Runnable action){
-        FrameLayout outer=new FrameLayout(activity);
-        LinearLayout.LayoutParams margin=new LinearLayout.LayoutParams(dp(60),dp(56));
-        margin.leftMargin=dp(13);margin.rightMargin=dp(13);
-        footer.addView(outer,margin);
-        ImageView button=new ImageView(activity);
-        button.setImageDrawable(new IconArt(icon,0xffffffff));
-        button.setPadding(dp(16),dp(16),dp(16),dp(16));
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x45ffffff),circle(),null));
-        button.setContentDescription(description);
-        button.setClickable(true);button.setFocusable(true);
-        outer.addView(button,new LayoutParams(dp(56),dp(56),Gravity.CENTER));
-        button.setOnClickListener(v->action.run());
-    }
-    private GradientDrawable pill(){
-        GradientDrawable d=new GradientDrawable();
-        d.setColor(0xff27232f);d.setCornerRadius(dp(7));return d;
-    }
-    private GradientDrawable circle(){
-        GradientDrawable d=new GradientDrawable();
-        d.setColor(0xc9232326);d.setCornerRadius(dp(50));
-        d.setStroke(Math.max(1,dp(1)),0xff777777);
-        return d;
+        boolean primary=icon==IconArt.EDIT;
+        LinearLayout item=new LinearLayout(activity);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setMinimumHeight(dp(58));
+        item.setPadding(dp(2),dp(5),dp(2),dp(5));
+        item.setContentDescription(description);
+        item.setFocusable(true);
+        item.setBackground(EditorTheme.touchSurface(activity,primary?EditorTheme.ACCENT:EditorTheme.SURFACE,8));
+        item.setOnClickListener(v->action.run());
+        int ink=primary?EditorTheme.ON_ACCENT:EditorTheme.INK;
+        ImageView glyph=new ImageView(activity);
+        glyph.setImageDrawable(new IconArt(icon,ink));
+        glyph.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        item.addView(glyph,new LinearLayout.LayoutParams(dp(22),dp(22)));
+        TextView caption=label(description,13,ink);
+        caption.setGravity(Gravity.CENTER);
+        caption.setTypeface(NoiseTypography.medium(activity));
+        caption.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        item.addView(caption,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams width=new LinearLayout.LayoutParams(0,-2,1);
+        width.setMargins(dp(2),0,dp(2),0);
+        footer.addView(item,width);
     }
     private TextView label(String s,int size,int color){
         TextView v=new TextView(activity);v.setText(s);v.setTextSize(size);
-        v.setTextColor(color);v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setTypeface(NoiseTypography.regular(activity));v.setTextColor(color);v.setGravity(Gravity.CENTER_VERTICAL);
         return v;
     }
     int count(){return items.size();}
@@ -123,7 +127,7 @@ final class PhotoViewer extends FrameLayout {
         HashSet<Long> seen=new HashSet<>();
         for(MediaLibrary.Photo p:items)seen.add(p.id);
         for(MediaLibrary.Photo p:added)if(seen.add(p.id))items.add(p);
-        counter.setText((index+1)+" / "+items.size());
+        if(!items.isEmpty())updateCounter(current());
     }
     void showMessage(String message){
         if(closed)return;
@@ -134,9 +138,15 @@ final class PhotoViewer extends FrameLayout {
     private final Runnable clearMessage=()->feedback.setVisibility(GONE);
     void toggleControls(){
         controlsVisible=!controlsVisible;
-        header.animate().alpha(controlsVisible?1f:0f).setDuration(190).start();
-        footer.animate().alpha(controlsVisible?1f:0f).setDuration(190).start();
-        header.setClickable(controlsVisible);footer.setClickable(controlsVisible);
+        for(View bar:new View[]{header,footer}){
+            bar.animate().cancel();
+            if(controlsVisible)bar.setVisibility(VISIBLE);
+            bar.setImportantForAccessibility(controlsVisible?IMPORTANT_FOR_ACCESSIBILITY_AUTO:
+                IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            bar.animate().alpha(controlsVisible?1f:0f).setDuration(160).withEndAction(()->{
+                if(!controlsVisible)bar.setVisibility(INVISIBLE);
+            }).start();
+        }
     }
     void move(int delta){
         int next=index+delta;
@@ -168,12 +178,14 @@ final class PhotoViewer extends FrameLayout {
         image.animate().translationX(0).setInterpolator(easing)
             .setDuration(280).start();
     }
+    private void updateCounter(MediaLibrary.Photo photo){
+        counter.setText((index+1)+" de "+items.size()+"  ·  "+MediaLibrary.dateTitle(photo.added));
+    }
     private void render(){
         if(closed||items.isEmpty())return;
         MediaLibrary.Photo p=current();
         title.setText(p.name);
-        counter.setText((index+1)+" / "+items.size()+"  ·  "+
-            MediaLibrary.dateTitle(p.added));
+        updateCounter(p);
         final int token=++serial;
         // Move() owns the slide transform; render only swaps photo content.
         // Preloaded neighbours appear immediately without an empty frame.

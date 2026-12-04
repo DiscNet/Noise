@@ -43,14 +43,12 @@ public class NoiseSmokeTest extends Instrumentation {
                 "First app launch records the initial permission request");
             HomeScreen home=(HomeScreen)field(activity,"homeScreen");
             require(home!=null,"Noise home screen exists");
-            require(home.getChildAt(0) instanceof OrganicBackdrop,
-                "Home renders a passive procedural GPU ink field behind its content");
+            require(home.findViewById(R.id.home_ink) instanceof OrganicBackdrop,
+                "Home renders the production GPU artwork inside the import cover");
             saveScreenshot("noise-home.png");
             // Home V1.30.3: check the central surface is geometrically a
             // single, responsive circle with a continuous, restrained rim.
-            ViewGroup homePage=home.findViewById(R.id.home_content);
-            ViewGroup orbRegion=(ViewGroup)homePage.getChildAt(1);
-            View homeCircle=orbRegion.getChildAt(0);
+            View homeCircle=home.findViewById(R.id.home_sphere);
             require(homeCircle.getClass().getSimpleName().equals("Sphere"),
                 "The Home centerpiece remains a circular Sphere");
             require(homeCircle.getWidth()>0&&homeCircle.getHeight()>0,
@@ -110,30 +108,10 @@ public class NoiseSmokeTest extends Instrumentation {
             erodingTouch.sample(.9f,recovered);
             require(recovered[4]<pressField[4]*.1f,
                 "Eroded material gradually heals after pointer release");
-            View atmosphere=home.getChildAt(0);
-            stage("V1.35.1: professional square Home surfaces");
-            ViewGroup homeActions=(ViewGroup)((ViewGroup)homePage.getChildAt(2)).getChildAt(1);
-            ViewGroup homePanel=(ViewGroup)homePage.getChildAt(2);
-            require(homePanel.getBackground() instanceof android.graphics.drawable.GradientDrawable,
-                "Home panel must use a clean matte surface instead of glass");
-            android.graphics.drawable.GradientDrawable panelSurface=
-                (android.graphics.drawable.GradientDrawable)homePanel.getBackground();
-            float homeDensity=homePanel.getResources().getDisplayMetrics().density;
-            require(Math.abs(panelSurface.getCornerRadius()/homeDensity-7f)<.3f,
-                "Structural Home panel has crisp 7dp corners");
-            for(int i=0;i<homeActions.getChildCount();i++){
-                android.graphics.drawable.RippleDrawable ripple=
-                    (android.graphics.drawable.RippleDrawable)homeActions.getChildAt(i).getBackground();
-                require(ripple.getDrawable(0) instanceof android.graphics.drawable.GradientDrawable,
-                    "No photo cards contain glass material, blur or cloudy overlays");
-                android.graphics.drawable.GradientDrawable surface=
-                    (android.graphics.drawable.GradientDrawable)ripple.getDrawable(0);
-                require(Math.abs(surface.getCornerRadius()/homeDensity-4f)<.3f,
-                    "Home actions use the compact 4dp palette");
-                int expected=i==0?OrbitalMaterial.WHITE:OrbitalMaterial.PURPLE;
-                require(surface.getColors()!=null&&surface.getColors()[0]==expected,
-                    "Home action colors alternate white and violet");
-            }
+            View importCover=home.findViewById(R.id.home_import);
+            require(importCover.isClickable() && importCover.isFocusable()
+                && importCover.getContentDescription().toString().contains("Importar"),
+                "The artwork and its caption share one labelled import action");
             stage("V1.37: fluid geometry, interaction, reduced motion and lifecycle");
             FluidBackgroundTest.run(this, activity, home);
             try{
@@ -142,11 +120,11 @@ public class NoiseSmokeTest extends Instrumentation {
             }catch(NoSuchFieldException expected){}
             stage("V1.35: functional home studio, hero composition and responsive layout");
             final HomeScreen[] studio={null};
-            final int[] called={0,0,0,0,0};
+            final int[] called=new int[6];
             runOnMainSync(()->{
                 studio[0]=new HomeScreen(activity,()->called[0]++,
                     ()->called[1]++,()->called[2]++,()->called[3]++,()->called[4]++,
-                    ()->called[0]++);
+                    ()->called[5]++);
                 int dp320=Math.round(320*activity.getResources().getDisplayMetrics().density);
                 int dp570=Math.round(570*activity.getResources().getDisplayMetrics().density);
                 studio[0].measure(View.MeasureSpec.makeMeasureSpec(dp320,View.MeasureSpec.EXACTLY),
@@ -154,36 +132,54 @@ public class NoiseSmokeTest extends Instrumentation {
                 studio[0].layout(0,0,dp320,dp570);
                 studio[0].setRecent(null);
             });
-            ViewGroup studioPage=studio[0].findViewById(R.id.home_content);
-            ViewGroup studioOrb=(ViewGroup)studioPage.getChildAt(1);
-            require(studioOrb.getChildAt(0).getClass().getSimpleName().equals("Sphere"),
-                "New home keeps the one-piece animated Noise sphere");
-            require(studioOrb.getHeight()>0,"Hero remains visible on 320dp compact display");
-            ViewGroup entrySurface=(ViewGroup)studioPage.getChildAt(2);
-            ViewGroup actionRow=(ViewGroup)entrySurface.getChildAt(1);
-            require(actionRow.getChildCount()==2,"Only two coherent primary actions");
-            View editCard=actionRow.getChildAt(0),cameraCard=actionRow.getChildAt(1);
-            require(editCard.getHeight()>=Math.round(48*homeDensity)
-                &&cameraCard.getHeight()>=Math.round(48*homeDensity),
-                "Home actions retain touch targets on a compact screen");
-            require(editCard.isClickable()&&cameraCard.isClickable()
-                &&editCard.getContentDescription().toString().contains("Editar foto")
-                &&cameraCard.getContentDescription().toString().contains("Câmera"),
-                "New photo and camera cards expose accessible real actions");
+            View compactSphere=studio[0].findViewById(R.id.home_sphere);
+            require(compactSphere.getHeight()>0 && compactSphere.getWidth()>0,
+                "The artwork remains visible on a 320dp display");
+            View editCard=studio[0].findViewById(R.id.home_import);
+            View cameraCard=studio[0].findViewById(R.id.home_camera);
+            View advancedCard=studio[0].findViewById(R.id.home_studio);
+            for(View entry:new View[]{editCard,cameraCard,advancedCard}){
+                require(entry.isClickable() && entry.isFocusable() && entry.getContentDescription()!=null
+                    && entry.getHeight()>=EditorTheme.dp(activity,48),
+                    "Each compact Home action has a labelled 48dp target");
+            }
             LinearLayout recentGroup=(LinearLayout)field(studio[0],"resumeGroup");
             require(recentGroup.getVisibility()==View.GONE,
                 "No giant empty recent-project placeholder on first launch");
             runOnMainSync(()->{
-                editCard.performClick();cameraCard.performClick();
+                editCard.performClick();cameraCard.performClick();advancedCard.performClick();
                 studio[0].setRecent("Experimento em cores");
             });
-            require(called[0]==1&&called[1]==1,
-                "Primary cards open the real import flow and live camera");
+            require(called[0]==1&&called[1]==1&&called[5]==1,
+                "Import, camera and layered studio dispatch separate actions");
             require(recentGroup.getVisibility()==View.VISIBLE,
                 "Real project enables contextual continue card");
             runOnMainSync(()->studio[0].setRecent(""));
             require(recentGroup.getVisibility()==View.GONE,
                 "Removing the last project also removes unused placeholder UI");
+            runOnMainSync(()->{
+                android.content.res.Configuration cfg=new android.content.res.Configuration(
+                    activity.getResources().getConfiguration());
+                cfg.fontScale=2f;
+                cfg.screenWidthDp=320;
+                cfg.screenHeightDp=480;
+                android.content.Context enlarged=activity.createConfigurationContext(cfg);
+                HomeScreen large=new HomeScreen(enlarged,()->{},()->{},()->{},()->{},()->{},()->{});
+                large.setRecent("Projeto de estudo");
+                int w=EditorTheme.dp(enlarged,320),h=EditorTheme.dp(enlarged,480);
+                large.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.EXACTLY));
+                large.layout(0,0,w,h);
+                ScrollView scroll=(ScrollView)large.getChildAt(0);
+                require(scroll.canScrollVertically(1),"Large type keeps all Home actions scrollable");
+                scroll.scrollTo(0,scroll.getChildAt(0).getHeight());
+                View last=large.findViewById(R.id.home_studio);
+                android.graphics.Rect lastRect=new android.graphics.Rect();
+                last.getDrawingRect(lastRect);
+                scroll.offsetDescendantRectToMyCoords(last,lastRect);
+                require(lastRect.bottom-scroll.getScrollY()<=h-scroll.getPaddingBottom()+1,
+                    "Last tool remains clear of navigation at double type size");
+            });
             stage("Advanced Studio: real layers, native project round trip and compositor");
             AdvancedStudioTest.run(this,activity);
             if(targeted){
@@ -436,11 +432,12 @@ public class NoiseSmokeTest extends Instrumentation {
                 require(photoInfo.outWidth>0&&photoInfo.outHeight>0
                     &&Math.abs(photoInfo.outWidth/(float)photoInfo.outHeight-expectedAspect)<.035f,
                     "Full-view 1x JPEG matches visible preview crop without an inset");
-                activity.getContentResolver().delete(captured,null,null);
                 runOnMainSync(()->{
                     cameraUi[0].dispose();
                     cameraHost.removeView(cameraUi[0]);
                 });
+                checkPhotoViewer(activity,captured);
+                activity.getContentResolver().delete(captured,null,null);
                 // Fast regression gate for pull requests. Full GPU/control
                 // exhaustive suite remains available without -e noise_test_mode.
                 stage("V1.30.2 targeted presets + circle + GPU");
@@ -471,6 +468,15 @@ public class NoiseSmokeTest extends Instrumentation {
                     if(styled.getPixel(x,y)!=baseline.getPixel(x,y))diff++;
                 require(diff>70,"Grain-free retro film still changes real GPU pixels");
                 photo.recycle();styled.recycle();baseline.recycle();
+                Bitmap editorPhoto=scene();
+                runOnMainSync(()->activity.setImage(editorPhoto));
+                waitForIdleSync();
+                SystemClock.sleep(350);
+                EditorPanel visiblePanel=(EditorPanel)field(activity,"panel");
+                require(visiblePanel.handle.isShown()
+                    && visiblePanel.handle.getText().toString().equals(AdjustmentSpec.CATEGORIES[visiblePanel.category]),
+                    "Editor identifies the active adjustments above the scrollable controls");
+                saveScreenshot("noise-panel.png");
                 result.putString("stream","NOISE_SMOKE_OK: V1.30.2 targeted GPU and noise-free presets\n");
                 finish(Activity.RESULT_OK,result);
                 return;
@@ -1663,6 +1669,48 @@ public class NoiseSmokeTest extends Instrumentation {
     private void appBackgroundLocation(MainActivity activity,int[] out){
         try{((View)field(activity,"appBackground")).getLocationOnScreen(out);}
         catch(Exception e){throw new RuntimeException(e);}
+    }
+    private void checkPhotoViewer(MainActivity activity,Uri capture) throws Exception {
+        MediaLibrary media=new MediaLibrary(activity);
+        long id=android.content.ContentUris.parseId(capture);
+        MediaLibrary.Photo photo=new MediaLibrary.Photo(id,System.currentTimeMillis()/1000L,
+            "Pictures/Noise!/","Noise!","image/jpeg","Captura de câmera");
+        FrameLayout holder=activity.findViewById(android.R.id.content);
+        PhotoViewer[] viewer=new PhotoViewer[1];
+        int[] actions=new int[3];
+        runOnMainSync(()->{
+            viewer[0]=new PhotoViewer(activity,media,java.util.Collections.singletonList(photo),0,
+                new PhotoViewer.Actions(){
+                    public void back(){}
+                    public void edit(Uri uri){actions[1]++;}
+                    public void share(Uri uri){actions[2]++;}
+                    public void download(MediaLibrary.Photo p){actions[0]++;}
+                    public void nearingEnd(){}
+                });
+            holder.addView(viewer[0],new FrameLayout.LayoutParams(-1,-1));
+        });
+        try{
+            waitForIdleSync();
+            SystemClock.sleep(450);
+            LinearLayout bar=(LinearLayout)field(viewer[0],"footer");
+            for(int i=0;i<3;i++){
+                ViewGroup item=(ViewGroup)bar.getChildAt(i);
+                TextView caption=(TextView)item.getChildAt(1);
+                require(caption.getText().toString().contentEquals(item.getContentDescription())
+                    && item.getHeight()>=EditorTheme.dp(activity,48),"Viewer actions have visible names and touch targets");
+                runOnMainSync(item::performClick);
+            }
+            require(actions[0]==1 && actions[1]==1 && actions[2]==1,"All labelled actions are connected");
+            saveScreenshot("noise-ui.png");
+            runOnMainSync(viewer[0]::toggleControls);
+            SystemClock.sleep(350);
+            require(bar.getVisibility()==View.INVISIBLE,"Hidden controls release the photo for taps");
+            runOnMainSync(viewer[0]::toggleControls);
+            require(bar.getVisibility()==View.VISIBLE,"Tapping again restores photo controls");
+        } finally {
+            runOnMainSync(()->{holder.removeView(viewer[0]);viewer[0].close();});
+            media.close();
+        }
     }
     private void saveScreenshot(String name)throws Exception{
         Bitmap shot=getUiAutomation().takeScreenshot();require(shot!=null,"Screenshot");try(FileOutputStream out=new FileOutputStream(new File(getTargetContext().getFilesDir(),name))){shot.compress(Bitmap.CompressFormat.PNG,100,out);}shot.recycle();

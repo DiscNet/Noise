@@ -1,182 +1,181 @@
 package com.discnet.noise;
 
-import android.content.Context;
-import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
-import android.content.res.ColorStateList;
 import android.animation.ValueAnimator;
-import android.os.SystemClock;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.*;
+import android.graphics.drawable.RippleDrawable;
 import android.view.*;
 import android.widget.*;
 
-/** Compact, responsive opening screen inspired by a softly lit physical sphere. */
+/** The moving artwork and its caption form one import action. */
 final class HomeScreen extends FrameLayout {
-    private final TextView resume;
-    private final LinearLayout resumeGroup;
     private final OrganicBackdrop backdrop;
     private final Sphere sphere;
+    private final LinearLayout resumeGroup;
+    private final TextView resume;
     private boolean hostActive, covered;
 
-    HomeScreen(Context c,Runnable onImport,Runnable onCamera,Runnable onProjects,
-               Runnable onSettings,Runnable onResume,Runnable onAdvanced){
+    HomeScreen(Context c, Runnable onImport, Runnable onCamera, Runnable onProjects,
+               Runnable onSettings, Runnable onResume, Runnable onAdvanced) {
         super(c);
-        setBackgroundColor(EditorTheme.PAPER);
+        setBackgroundColor(EditorTheme.CANVAS);
         setClickable(true);
-        backdrop=new OrganicBackdrop(c);
-        addView(backdrop,new LayoutParams(-1,-1));
-
-        ScrollView scroll=new ScrollView(c);
+        ScrollView scroll = new ScrollView(c);
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
-        // Keep the last action above the persistent bottom navigation, even at large font sizes.
-        scroll.setPadding(0,0,0,dp(76));
-        addView(scroll,new LayoutParams(-1,-1));
-        LinearLayout page=new LinearLayout(c);
+        scroll.setPadding(0, 0, 0, dp(72));
+        addView(scroll, new LayoutParams(-1, -1));
+        LinearLayout page = new LinearLayout(c);
         page.setId(R.id.home_content);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(16),dp(12),dp(16),dp(6));
-        scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
+        page.setPadding(dp(20), dp(10), dp(20), dp(12));
+        scroll.addView(page, new ScrollView.LayoutParams(-1, -2));
 
-        LinearLayout header=new LinearLayout(c);
+        LinearLayout header = new LinearLayout(c);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(12),0,dp(4),0);
-        header.setBackground(EditorTheme.panel(c,EditorTheme.PAPER,0,7,0));
-        header.setMinimumHeight(dp(56));
-        page.addView(header,new LinearLayout.LayoutParams(-1,-2));
-        TextView logo=text("Noise!",32,OrbitalMaterial.BLACK);
+        page.addView(header, new LinearLayout.LayoutParams(-1, -2));
+        TextView logo = text("Noise!", 36, EditorTheme.INK);
         logo.setTypeface(NoiseTypography.bold(c));
-        logo.setLetterSpacing(-.055f);
-        header.addView(logo,new LinearLayout.LayoutParams(0,-2,1));
-        headerButton(header,IconArt.FOLDER,"Meus projetos",onProjects);
-        headerButton(header,IconArt.SETTINGS,"Configurações",onSettings);
+        logo.setLetterSpacing(-.06f);
+        header.addView(logo, new LinearLayout.LayoutParams(0, -2, 1));
+        headerButton(header, IconArt.FOLDER, "Meus projetos", onProjects);
+        headerButton(header, IconArt.SETTINGS, "Configurações", onSettings);
 
-        FrameLayout orbArea=new FrameLayout(c);
-        float scale=getResources().getConfiguration().fontScale;
-        int orbHeight=dp(194*Math.max(1f,scale));
-        page.addView(orbArea,new LinearLayout.LayoutParams(-1,orbHeight,1));
-        sphere=new Sphere(c);
-        orbArea.addView(sphere,new LayoutParams(-1,-1));
-        TextView start=text("Importar\nfoto",28,EditorTheme.INK);
-        start.setGravity(Gravity.CENTER);
-        start.setTypeface(NoiseTypography.bold(c));
-        start.setLetterSpacing(-.04f);
-        start.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        orbArea.addView(start,new LayoutParams(-1,-1));
-        orbArea.setClickable(true);
-        orbArea.setFocusable(true);
-        orbArea.setContentDescription("Nova criação: importar imagem para edição");
-        orbArea.setOnTouchListener((v,event)->{
-            float radius=Math.min(Math.min(v.getWidth()*.40f,v.getHeight()*.40f),dp(188));
-            float dx=event.getX()-v.getWidth()*.5f,dy=event.getY()-v.getHeight()*.5f;
-            return dx*dx+dy*dy>radius*radius;
+        LinearLayout cover = new LinearLayout(c);
+        cover.setId(R.id.home_import);
+        cover.setOrientation(LinearLayout.VERTICAL);
+        cover.setBackground(EditorTheme.panel(c, EditorTheme.ACCENT, 0, 12, 0));
+        cover.setClipToOutline(true);
+        cover.setForeground(new RippleDrawable(ColorStateList.valueOf(0x26000000), null,
+            EditorTheme.panel(c, EditorTheme.PAPER, 0, 12, 0)));
+        cover.setFocusable(true);
+        cover.setContentDescription("Importar foto para edição");
+        cover.setOnClickListener(v -> onImport.run());
+        LinearLayout.LayoutParams coverSize = new LinearLayout.LayoutParams(-1, -2);
+        coverSize.topMargin = dp(14);
+        page.addView(cover, coverSize);
+
+        FrameLayout artwork = new FrameLayout(c);
+        int height = getResources().getConfiguration().screenHeightDp;
+        int artHeight = Math.max(140, Math.min(300, Math.round(height * .32f)));
+        cover.addView(artwork, new LinearLayout.LayoutParams(-1, dp(artHeight)));
+        backdrop = new OrganicBackdrop(c);
+        backdrop.setId(R.id.home_ink);
+        artwork.addView(backdrop, new LayoutParams(-1, -1));
+        sphere = new Sphere(c);
+        sphere.setId(R.id.home_sphere);
+        sphere.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        artwork.addView(sphere, new LayoutParams(-1, -1));
+        // Observe in the shader's local coordinates. Let the parent own the click.
+        cover.setOnTouchListener((v, event) -> {
+            if (event.getY() <= artwork.getHeight() || event.getActionMasked() != MotionEvent.ACTION_DOWN) {
+                backdrop.observe(event);
+            }
+            return false;
         });
-        orbArea.setOnClickListener(v->onImport.run());
+        LinearLayout caption = new LinearLayout(c);
+        caption.setGravity(Gravity.CENTER_VERTICAL);
+        caption.setPadding(dp(16), dp(8), dp(16), dp(8));
+        caption.setMinimumHeight(dp(60));
+        caption.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        cover.addView(caption, new LinearLayout.LayoutParams(-1, -2));
+        TextView importTitle = text("Importar foto", 23, EditorTheme.ON_ACCENT);
+        importTitle.setTypeface(NoiseTypography.bold(c));
+        importTitle.setLetterSpacing(-.035f);
+        caption.addView(importTitle, new LinearLayout.LayoutParams(0, -2, 1));
+        caption.addView(glyph(IconArt.ARROW, EditorTheme.ON_ACCENT),
+            new LinearLayout.LayoutParams(dp(24), dp(24)));
 
-        LinearLayout lower=new LinearLayout(c);
-        lower.setOrientation(LinearLayout.VERTICAL);
-        lower.setPadding(dp(14),dp(6),dp(14),dp(14));
-        lower.setBackground(EditorTheme.panel(c,EditorTheme.SURFACE,0,7,0));
-        page.addView(lower,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout sectionHeader=new LinearLayout(c);
-        sectionHeader.setGravity(Gravity.CENTER_VERTICAL);
-        lower.addView(sectionHeader,new LinearLayout.LayoutParams(-1,-2));
-        TextView section=text("Ferramentas",17,EditorTheme.INK);
+        TextView section = text("Ferramentas", 19, EditorTheme.INK);
         section.setTypeface(NoiseTypography.bold(c));
-        sectionHeader.addView(section,new LinearLayout.LayoutParams(0,-2,1));
-        TextView advanced=text("Advanced Studio",14,EditorTheme.ACCENT);
-        advanced.setTypeface(NoiseTypography.medium(c));
-        advanced.setMinHeight(dp(48));
-        advanced.setGravity(Gravity.CENTER);
-        advanced.setFocusable(true);
-        advanced.setPadding(dp(6),0,dp(6),0);
-        advanced.setContentDescription("Abrir Noise! Advanced Studio");
-        advanced.setBackground(new RippleDrawable(ColorStateList.valueOf(0x28ffffff),
-            EditorTheme.panel(c,EditorTheme.SURFACE,0,4,0),null));
-        advanced.setOnClickListener(v->onAdvanced.run());
-        sectionHeader.addView(advanced,new LinearLayout.LayoutParams(-2,-2));
+        section.setPadding(0, dp(22), 0, dp(8));
+        page.addView(section, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout tools = new LinearLayout(c);
+        tools.setOrientation(LinearLayout.VERTICAL);
+        tools.setBackground(EditorTheme.panel(c, EditorTheme.SURFACE, 0, 10, 0));
+        tools.setClipToOutline(true);
+        page.addView(tools, new LinearLayout.LayoutParams(-1, -2));
+        toolRow(tools, R.id.home_camera, IconArt.CAMERA, "Câmera", "Capturar uma foto", onCamera);
+        View divider = new View(c);
+        divider.setBackgroundColor(EditorTheme.LINE);
+        LinearLayout.LayoutParams dividerSize = new LinearLayout.LayoutParams(-1, dp(1));
+        dividerSize.setMargins(dp(60), 0, dp(16), 0);
+        tools.addView(divider, dividerSize);
+        toolRow(tools, R.id.home_studio, IconArt.LAYERS, "Advanced Studio", "Editar com camadas", onAdvanced);
 
-        LinearLayout entries=new LinearLayout(c);
-        entries.setBaselineAligned(false);
-        lower.addView(entries,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,-1,1);
-        first.setMarginEnd(dp(8));
-        entries.addView(actionTile(IconArt.PHOTO,"Editar foto","Da galeria",true,onImport),first);
-        entries.addView(actionTile(IconArt.CAMERA,"Câmera","Capturar foto",false,onCamera),
-            new LinearLayout.LayoutParams(0,-1,1));
-
-        resumeGroup=new LinearLayout(c);
+        resumeGroup = new LinearLayout(c);
         resumeGroup.setOrientation(LinearLayout.VERTICAL);
-        resumeGroup.setPadding(0,dp(12),0,0);
-        resumeGroup.setVisibility(View.GONE);
-        lower.addView(resumeGroup,new LinearLayout.LayoutParams(-1,-2));
-        resumeGroup.addView(text("Continuar projeto",13,EditorTheme.MUTED));
-        resume=text("",15,EditorTheme.INK);
-        resume.setGravity(Gravity.CENTER_VERTICAL);
+        resumeGroup.setPadding(0, dp(16), 0, 0);
+        resumeGroup.setVisibility(GONE);
+        page.addView(resumeGroup, new LinearLayout.LayoutParams(-1, -2));
+        resumeGroup.addView(text("Continuar projeto", 14, EditorTheme.MUTED));
+        resume = text("", 16, EditorTheme.INK);
         resume.setTypeface(NoiseTypography.medium(c));
+        resume.setGravity(Gravity.CENTER_VERTICAL);
+        resume.setMinHeight(dp(48));
         resume.setSingleLine(true);
         resume.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        resume.setMinHeight(dp(48));
+        resume.setBackground(EditorTheme.touchSurface(c, EditorTheme.CANVAS, 6));
         resume.setFocusable(true);
-        resume.setOnClickListener(v->onResume.run());
-        resumeGroup.addView(resume,new LinearLayout.LayoutParams(-1,-2));
+        resume.setOnClickListener(v -> onResume.run());
+        resumeGroup.addView(resume, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    private void headerButton(LinearLayout header,int icon,String label,Runnable action){
-        Context c=getContext();
-        ImageView button=IconArt.button(c,icon,label);
-        button.setImageDrawable(new IconArt(icon,OrbitalMaterial.BLACK));
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x227235ae),
-            EditorTheme.panel(c,EditorTheme.PAPER,0,4,0),null));
+    private void headerButton(LinearLayout header, int icon, String label, Runnable action) {
+        ImageView button = IconArt.button(getContext(), icon, label);
+        button.setBackground(EditorTheme.touchSurface(getContext(), EditorTheme.CANVAS, 8));
         button.setTooltipText(label);
-        button.setOnClickListener(v->action.run());
-        header.addView(button,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        button.setOnClickListener(v -> action.run());
+        header.addView(button, new LinearLayout.LayoutParams(dp(48), dp(48)));
     }
 
-    private View actionTile(int icon,String title,String subtitle,boolean light,Runnable action){
-        Context c=getContext();
-        int foreground=light?OrbitalMaterial.BLACK:EditorTheme.INK;
-        GradientDrawable fill=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            light?new int[]{OrbitalMaterial.WHITE,EditorTheme.PAPER}:
-                  new int[]{OrbitalMaterial.PURPLE,OrbitalMaterial.DARK_PURPLE});
-        fill.setCornerRadius(dp(4));
-        LinearLayout tile=new LinearLayout(c);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setMinimumHeight(dp(82));
-        tile.setPadding(dp(12),dp(9),dp(12),dp(9));
-        tile.setBackground(new RippleDrawable(ColorStateList.valueOf(light?0x20000000:0x30ffffff),fill,null));
-        tile.setFocusable(true);
-        tile.setContentDescription(title+": "+subtitle);
-        tile.setOnClickListener(v->action.run());
-        ImageView glyph=new ImageView(c);
-        glyph.setImageDrawable(new IconArt(icon,foreground));
-        glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        tile.addView(glyph,new LinearLayout.LayoutParams(dp(20),dp(20)));
-        TextView label=text(title,16,foreground);
-        label.setTypeface(NoiseTypography.bold(c));
-        tile.addView(label);
-        tile.addView(text(subtitle,13,light?0xff514658:0xffeee0fc));
-        return tile;
+    private ImageView glyph(int icon, int color) {
+        ImageView view = new ImageView(getContext());
+        view.setImageDrawable(new IconArt(icon, color));
+        view.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return view;
     }
 
-    private int dp(float d){return EditorTheme.dp(getContext(),d);}
-    private TextView text(String value,int size,int color){
-        TextView t=new TextView(getContext());
-        t.setTypeface(NoiseTypography.regular(getContext()));
-        t.setText(value);t.setTextSize(size);t.setTextColor(color);
-        return t;
+    private void toolRow(LinearLayout parent, int id, int icon, String title, String detail, Runnable action) {
+        Context c = getContext();
+        LinearLayout row = new LinearLayout(c);
+        row.setId(id);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(64));
+        row.setPadding(dp(16), dp(8), dp(16), dp(8));
+        row.setBackground(EditorTheme.touchSurface(c, EditorTheme.SURFACE, 0));
+        row.setContentDescription(title + ". " + detail);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> action.run());
+        parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        row.addView(glyph(icon, EditorTheme.ACCENT), new LinearLayout.LayoutParams(dp(24), dp(24)));
+        LinearLayout labels = new LinearLayout(c);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setPadding(dp(20), 0, dp(8), 0);
+        labels.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView name = text(title, 16, EditorTheme.INK);
+        name.setTypeface(NoiseTypography.bold(c));
+        labels.addView(name);
+        labels.addView(text(detail, 13, EditorTheme.MUTED));
+        row.addView(glyph(IconArt.NEXT, EditorTheme.MUTED), new LinearLayout.LayoutParams(dp(16), dp(16)));
     }
-    void setRecent(String name){
-        boolean ready=name!=null&&!name.trim().isEmpty();
-        resumeGroup.setVisibility(ready?View.VISIBLE:View.GONE);
-        resume.setText(ready?name:"");
-        resume.setEnabled(ready);
-        resume.setContentDescription(ready?"Retomar projeto "+name:"Nenhum projeto recente");
+
+    private int dp(float size) { return EditorTheme.dp(getContext(), size); }
+    private TextView text(String value, int size, int color) {
+        TextView view = new TextView(getContext());
+        view.setTypeface(NoiseTypography.regular(getContext()));
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        return view;
     }
-    @Override public boolean dispatchTouchEvent(MotionEvent event){
-        backdrop.observe(event);
-        return super.dispatchTouchEvent(event);
+    void setRecent(String name) {
+        boolean ready = name != null && !name.trim().isEmpty();
+        resumeGroup.setVisibility(ready ? VISIBLE : GONE);
+        resume.setText(ready ? name : "");
+        resume.setContentDescription(ready ? "Retomar projeto " + name : null);
     }
     void hostResumed(boolean active){
         hostActive=active;backdrop.hostResumed(active);refreshSphereMotion();

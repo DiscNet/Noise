@@ -22,13 +22,27 @@ final class EditorPanel extends LinearLayout {
         updateHandle();
     }
     private void updateHandle(){
-        handle.setText(resizeEnabled?"Arraste para ajustar":"Painel de ajustes");
-        handle.setContentDescription(resizeEnabled?
-            "Arraste para redimensionar o painel":
-            "Painel fixo. Ative o redimensionamento nas configurações.");
+        String title = category == 3 ? AdjustmentSpec.EFFECTS[effect] : AdjustmentSpec.CATEGORIES[category];
+        handle.setText(title);
+        handle.setContentDescription(resizeEnabled ? title + ". Toque ou arraste para ajustar o painel" : title);
+        handle.setClickable(resizeEnabled);
+        handle.setFocusable(resizeEnabled);
+        handle.setTooltipText(resizeEnabled ? "Ajustar altura do painel" : null);
+        handle.setBackground(resizeEnabled ? EditorTheme.touchSurface(getContext(), EditorTheme.SURFACE, 8) : null);
+        IconArt arrow = resizeEnabled ? new IconArt(IconArt.EXPAND, EditorTheme.MUTED) : null;
+        if (arrow != null) arrow.setBounds(0, 0, dp(20), dp(20));
+        handle.setCompoundDrawablesRelative(null, null, arrow, null);
     }
     EditorPanel(Context c,Host host){super(c);this.host=host;setOrientation(VERTICAL);setBackground(EditorTheme.surface(c,10));
-        handle=new TextView(c);handle.setTypeface(NoiseTypography.medium(c));handle.setTextColor(EditorTheme.MUTED);handle.setTextSize(12);handle.setGravity(Gravity.CENTER);handle.setContentDescription("Arraste para ampliar ou recolher o painel. Toque para alternar tamanho.");handle.setFocusable(true);addView(handle,new LayoutParams(-1,dp(48)));
+        handle=new TextView(c);
+        handle.setTypeface(NoiseTypography.bold(c));
+        handle.setTextColor(EditorTheme.INK);
+        handle.setTextSize(21);
+        handle.setLetterSpacing(-.025f);
+        handle.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        handle.setPadding(dp(20),dp(4),dp(20),dp(4));
+        handle.setMinHeight(dp(48));
+        addView(handle,new LayoutParams(-1,-2));
         scroll=new ScrollView(c);scroll.setFillViewport(false);scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false);scroll.setSmoothScrollingEnabled(true);
         scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
@@ -77,19 +91,16 @@ final class EditorPanel extends LinearLayout {
     void rebuild(){
         int scrollY=scroll.getScrollY();
         controls.removeAllViews();updateHandle();EditorDocument d=host.document();
-        String name=category==3?AdjustmentSpec.EFFECTS[effect]:AdjustmentSpec.CATEGORIES[category];
         String description=category==0?"Iluminação e contraste":category==1?"Cores e tons":
             category==2?"Textura e definição":category==3?"Efeitos ajustáveis e combináveis":
             category==4?"Padrões e paletas":category==5?"Arte em caracteres":"Transformação e projetos";
-        LinearLayout heading=new LinearLayout(getContext());heading.setOrientation(VERTICAL);
-        heading.setPadding(dp(10),dp(1),dp(10),dp(12));
-        TextView head=new TextView(getContext());head.setText(name);head.setTextColor(EditorTheme.INK);
-        head.setTypeface(NoiseTypography.bold(getContext()));head.setTextSize(22);
-        heading.addView(head,new LayoutParams(-1,-2));
-        TextView sub=new TextView(getContext());sub.setText(description);sub.setTextColor(EditorTheme.MUTED);
-        sub.setTypeface(NoiseTypography.regular(getContext()));sub.setTextSize(14);
-        heading.addView(sub,new LayoutParams(-1,-2));
-        controls.addView(heading,new LayoutParams(-1,-2));
+        TextView sub=new TextView(getContext());
+        sub.setText(description);
+        sub.setTextColor(EditorTheme.MUTED);
+        sub.setTypeface(NoiseTypography.regular(getContext()));
+        sub.setTextSize(14);
+        sub.setPadding(dp(8),0,dp(8),dp(8));
+        controls.addView(sub,new LayoutParams(-1,-2));
         if(category<3){
             int[] ids=AdjustmentSpec.BASIC[category];
             int essential=category==0?Math.min(ids.length,6):Math.min(ids.length,4);
@@ -97,11 +108,11 @@ final class EditorPanel extends LinearLayout {
             if(essential<ids.length){
                 TextView expand=new TextView(getContext());
                 expand.setText((advancedExpanded[category]?"⌄  ":"›  ")+"Ajustes avançados  ·  "+(ids.length-essential));
-                expand.setTextSize(12);expand.setTypeface(NoiseTypography.medium(getContext()));
+                expand.setFocusable(true);expand.setTextSize(14);expand.setTypeface(NoiseTypography.medium(getContext()));
                 expand.setTextColor(EditorTheme.LIME);expand.setGravity(Gravity.CENTER_VERTICAL);
                 expand.setPadding(dp(12),0,dp(12),0);
-                expand.setBackground(EditorTheme.panel(getContext(),0xff26212e,0,12,0));
-                LayoutParams ep=new LayoutParams(-1,dp(43));ep.bottomMargin=dp(7);
+                expand.setBackground(EditorTheme.touchSurface(getContext(),EditorTheme.RAISED,7));
+                LayoutParams ep=new LayoutParams(-1,dp(48));ep.bottomMargin=dp(7);
                 controls.addView(expand,ep);
                 LinearLayout extras=new LinearLayout(getContext());extras.setOrientation(VERTICAL);
                 extras.setVisibility(advancedExpanded[category]?View.VISIBLE:View.GONE);
@@ -234,8 +245,8 @@ final class EditorPanel extends LinearLayout {
             }));
         add(64);
     }
-    private void groupTitle(String title){TextView label=new TextView(getContext());label.setText(title.toUpperCase(java.util.Locale.getDefault()));
-        label.setTextSize(10.5f);label.setLetterSpacing(.1f);label.setTextColor(EditorTheme.MUTED);
+    private void groupTitle(String title){TextView label=new TextView(getContext());label.setText(title);
+        label.setTextSize(15);label.setTextColor(EditorTheme.MUTED);
         label.setTypeface(NoiseTypography.medium(getContext()));label.setPadding(dp(8),dp(12),0,dp(8));
         controls.addView(label,new LayoutParams(-1,-2));}
     private void add(int id){addTo(id,controls);}

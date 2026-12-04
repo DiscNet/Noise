@@ -9,7 +9,8 @@ import android.widget.ImageView;
 /** Device-independent drawn vector pictograms, not Unicode/emoji font glyphs. */
 final class IconArt extends Drawable {
     static final int SETTINGS=30, GALLERY=31, RESIZE=32, SAVE=33, BACK=34,
-        ORIGINAL=35, RESET=36, FOLDER=37, PLUS=38, MINUS=39, PHOTO=40, SHUFFLE=41, UNDO=42, REDO=43, MORE=44, FULL=45, CAMERA=46, SHARE=47, EXPAND=48;
+        ORIGINAL=35, RESET=36, FOLDER=37, PLUS=38, MINUS=39, PHOTO=40, SHUFFLE=41, UNDO=42, REDO=43, MORE=44, FULL=45, CAMERA=46, SHARE=47, EXPAND=48,
+        HOME=49, LAYERS=50, NEXT=51, ARROW=52, EDIT=53, CLOSE=54;
     private final int symbol;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path=new Path();
@@ -55,6 +56,15 @@ final class IconArt extends Drawable {
         p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
         p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeWidth(1.8f);
         switch(symbol){
+            case HOME:
+                poly(canvas,3,11,12,3,21,11);poly(canvas,5,10,5,21,10,21,10,15,14,15,14,21,19,21,19,10);break;
+            case LAYERS:
+                poly(canvas,3,8,12,3,21,8,12,13,3,8);poly(canvas,3,12,12,17,21,12);poly(canvas,3,16,12,21,21,16);break;
+            case CLOSE:ln(canvas,6,6,18,18);ln(canvas,6,18,18,6);break;
+            case NEXT:poly(canvas,9,5,16,12,9,19);break;
+            case ARROW:ln(canvas,3,12,20,12);poly(canvas,14,6,20,12,14,18);break;
+            case EDIT:
+                poly(canvas,4,16,15,5,19,9,8,20,3,21,4,16);ln(canvas,13,7,17,11);break;
             case EXPAND:poly(canvas,5,9,12,16,19,9);break;
             case UNDO:poly(canvas,8,5,3,10,8,15);poly(canvas,3,10,14,10);arc(canvas,9,10,21,22,270,150);break;
             case REDO:poly(canvas,16,5,21,10,16,15);poly(canvas,21,10,10,10);arc(canvas,3,10,15,22,270,-150);break;

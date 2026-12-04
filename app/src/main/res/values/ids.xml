@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="home_content" type="id"/>
+    <item name="home_import" type="id"/>
+    <item name="home_ink" type="id"/>
+    <item name="home_sphere" type="id"/>
+    <item name="home_camera" type="id"/>
+    <item name="home_studio" type="id"/>
     <item name="studio_layers_tab" type="id"/>
     <item name="studio_text_tab" type="id"/>
 </resources>

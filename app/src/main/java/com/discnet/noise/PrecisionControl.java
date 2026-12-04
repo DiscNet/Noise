@@ -14,7 +14,8 @@ import java.util.Locale;
 final class PrecisionControl extends LinearLayout {
     interface Listener { void begin();void change(int id,float value);void end();void toggle(int id); }
     final SeekBar slider;
-    private final TextView label,value,reset;
+    private final TextView label,value;
+    private final ImageView reset;
     private final int id;private final Listener listener;
     private boolean binding,disabled;
     PrecisionControl(Context c,int id,Listener listener){
@@ -32,14 +33,18 @@ final class PrecisionControl extends LinearLayout {
         label.setContentDescription(AdjustmentSpec.NAMES[id]+", dois toques para restaurar");
         title.addView(label,new LayoutParams(0,-2,1));
 
-        reset=new TextView(c);reset.setText("↺");reset.setTextColor(EditorTheme.MUTED);
-        reset.setTextSize(20);reset.setGravity(Gravity.CENTER);reset.setContentDescription("Restaurar "+AdjustmentSpec.NAMES[id]);
+        reset=IconArt.button(c,IconArt.RESET,"Restaurar "+AdjustmentSpec.NAMES[id]);
+        reset.setImageDrawable(new IconArt(IconArt.RESET,EditorTheme.MUTED));
+        reset.setPadding(dp(15),dp(15),dp(15),dp(15));
+        reset.setBackground(EditorTheme.touchSurface(c,EditorTheme.SURFACE,8));
         title.addView(reset,new LayoutParams(dp(48),dp(48)));
         reset.setOnClickListener(v->restore());
 
         value=new TextView(c);value.setTextColor(EditorTheme.LIME);value.setTextSize(14);
-        value.setTypeface(NoiseTypography.medium(c));value.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-        value.setMinWidth(dp(64));value.setPadding(dp(5),0,0,0);
+        value.setTypeface(NoiseTypography.medium(c));value.setGravity(Gravity.CENTER);
+        value.setFontFeatureSettings("tnum");
+        value.setBackground(EditorTheme.touchSurface(c,EditorTheme.RAISED,8));
+        value.setMinWidth(dp(64));value.setPadding(dp(8),0,dp(8),0);
         value.setContentDescription("Digitar valor de "+AdjustmentSpec.NAMES[id]);value.setFocusable(true);
         title.addView(value,new LayoutParams(-2,dp(48)));
         value.setOnClickListener(v->numeric());

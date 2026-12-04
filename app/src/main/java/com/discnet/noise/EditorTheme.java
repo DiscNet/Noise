@@ -13,6 +13,7 @@ public final class EditorTheme {
     public static final int INK=0xfff6f3f8, MUTED=0xffb7afc1;
     public static final int CANVAS=0xff100f14, SURFACE=0xff1b1921, RAISED=0xff29252f;
     public static final int ACCENT=0xffd8b4f8, ON_ACCENT=0xff291a35;
+    static final int LINE=0xff36323d;
     static final int PAPER=0xfff4f0f5;
     static final int LIME=ACCENT, CYAN=0xffb79ad9, VIOLET=0xffa986d4;
     static int dp(Context context,float n){
@@ -25,6 +26,10 @@ public final class EditorTheme {
         // No colored bevels, inner reflections, gradients or transparency tricks.
         if((border>>>24)>0x50)d.setStroke(dp(context,1),0xff38343f);
         return d;
+    }
+    static RippleDrawable touchSurface(Context c, int fill, float radius) {
+        int feedback = fill == ACCENT ? 0x33000000 : 0x30ffffff;
+        return new RippleDrawable(ColorStateList.valueOf(feedback), panel(c, fill, 0, radius, 0), null);
     }
     static void button(View view,boolean primary){
         Context c=view.getContext();

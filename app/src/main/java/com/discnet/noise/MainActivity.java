@@ -92,19 +92,21 @@ public class MainActivity extends Activity implements EditorPanel.Host {
         appBackground.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});
         workspace=new EditorWorkspace(this);appBackground.addView(workspace,new FrameLayout.LayoutParams(-1,-1));
         topBar=new LinearLayout(this);topBar.setGravity(Gravity.CENTER_VERTICAL);topBar.setPadding(dp(4),0,dp(4),0);
+        topBar.setBackgroundColor(EditorTheme.SURFACE);
         addIcon(topBar,IconArt.BACK,"Início",this::showHome);
-        TextView brand=text("Noise!",18,EditorTheme.INK);brand.setTypeface(NoiseTypography.bold(this));topBar.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
+        TextView brand=text("Editor",17,EditorTheme.INK);brand.setSingleLine(true);brand.setEllipsize(android.text.TextUtils.TruncateAt.END);brand.setTypeface(NoiseTypography.bold(this));topBar.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
         undo=addIcon(topBar,IconArt.UNDO,"Desfazer",()->{document=history.undo(document);restored();});
         redo=addIcon(topBar,IconArt.REDO,"Refazer",()->{document=history.redo(document);restored();});
         save=addIcon(topBar,IconArt.SAVE,"Exportar imagem",this::showExport);
-        addIcon(topBar,IconArt.SETTINGS,"Configurações",this::showSettings);
+        save.setImageDrawable(new IconArt(IconArt.SAVE,EditorTheme.ON_ACCENT));
+        save.setBackground(EditorTheme.touchSurface(this,EditorTheme.ACCENT,9));
         ImageView menu=addIcon(topBar,IconArt.MORE,"Mais opções",()->{});menu.setOnClickListener(v->showMenu(menu));
         editorStage=new FrameLayout(this);preview=new EditorSurface(this,new EditorSurface.Listener(){
             public void ready(int maximum){maxTexture=Math.min(4096,maximum);}
             public void failed(String message){if(!destroyed){status.setText(message);Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();}}
         });editorStage.addView(preview,new FrameLayout.LayoutParams(-1,-1));
         preview.gestures(new EditorSurface.Gestures(){public void compare(boolean active){comparing=active;publish();}public void fullscreen(){toggleFullscreen();}});
-        empty=text("Noise!\n\nAbrir uma imagem\n\nSeu estúdio, sem distrações",18,EditorTheme.INK);empty.setGravity(Gravity.CENTER);empty.setBackgroundColor(0xff0c0b10);empty.setFocusable(true);editorStage.addView(empty,new FrameLayout.LayoutParams(-1,-1));empty.setOnClickListener(v->showImagePicker());
+        empty=text("Abrir uma imagem",18,EditorTheme.INK);empty.setGravity(Gravity.CENTER);empty.setBackgroundColor(0xff0c0b10);empty.setFocusable(true);editorStage.addView(empty,new FrameLayout.LayoutParams(-1,-1));empty.setOnClickListener(v->showImagePicker());
         compareLabel=text("Original",12,EditorTheme.LIME);compareLabel.setBackgroundColor(0xff20242d);compareLabel.setPadding(dp(12),dp(6),dp(12),dp(6));FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);cp.topMargin=dp(8);editorStage.addView(compareLabel,cp);compareLabel.setVisibility(View.GONE);
         status=text("",11,EditorTheme.MUTED);status.setMaxLines(2);status.setPadding(dp(12),dp(5),dp(52),dp(5));status.setBackgroundColor(0xff0c0b10);FrameLayout.LayoutParams sp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);editorStage.addView(status,sp);
         ImageView full=IconArt.button(this,IconArt.FULL,"Alternar tela cheia");FrameLayout.LayoutParams fp=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.BOTTOM|Gravity.RIGHT);editorStage.addView(full,fp);full.setOnClickListener(v->toggleFullscreen());
@@ -115,10 +117,10 @@ public class MainActivity extends Activity implements EditorPanel.Host {
         panel.panelResizeEnabled(workspace.isSheetResizeEnabled());
         installSheetGesture();
         categoryScroll=new HorizontalScrollView(this);categoryScroll.setHorizontalScrollBarEnabled(false);categoryScroll.setFillViewport(true);categoryScroll.setBackgroundColor(0xff17161d);
-        LinearLayout strip=new LinearLayout(this);strip.setGravity(Gravity.CENTER_VERTICAL);
-        strip.setPadding(dp(18),0,dp(18),0);categoryScroll.addView(strip);
-        TextView gestureHint=text("←  Ferramentas           Efeitos  →",11,EditorTheme.MUTED);
-        gestureHint.setLetterSpacing(.045f);gestureHint.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout strip=new LinearLayout(this);
+        strip.setGravity(Gravity.CENTER);strip.setPadding(dp(12),0,dp(12),0);categoryScroll.addView(strip);
+        TextView gestureHint=text("Deslize a partir das bordas para abrir as rodas",11,EditorTheme.MUTED);
+        gestureHint.setGravity(Gravity.CENTER);
         gestureHint.setFocusable(false);gestureHint.setClickable(false);
         strip.addView(gestureHint,new LinearLayout.LayoutParams(-1,-1));
         // Keep the original category actions addressable to instrumentation and accessibility.
@@ -135,7 +137,7 @@ public class MainActivity extends Activity implements EditorPanel.Host {
         // and can explicitly grant later from the Gallery screen.
         if(saved==null)appBackground.post(this::requestFirstLaunchGalleryPermission);
     }
-    private ImageView addIcon(LinearLayout parent,int icon,String label,Runnable action){ImageView v=IconArt.button(this,icon,label);parent.addView(v,new LinearLayout.LayoutParams(dp(48),dp(48)));v.setOnClickListener(w->action.run());return v;}
+    private ImageView addIcon(LinearLayout parent,int icon,String label,Runnable action){ImageView v=IconArt.button(this,icon,label);v.setBackground(EditorTheme.touchSurface(this,EditorTheme.SURFACE,8));v.setTooltipText(label);parent.addView(v,new LinearLayout.LayoutParams(dp(48),dp(48)));v.setOnClickListener(w->action.run());return v;}
     private void installSheetGesture(){panel.handle.setOnClickListener(v->{
         if(workspace.isSheetResizeEnabled())workspace.cycleSheet();
     });panel.handle.setOnTouchListener(new View.OnTouchListener(){float start;int height;boolean moved;public boolean onTouch(View v,MotionEvent e){
@@ -233,9 +235,6 @@ public class MainActivity extends Activity implements EditorPanel.Host {
             studioTabs=new StudioTabBar(this,this::switchStudioTab);
             FrameLayout.LayoutParams position=new FrameLayout.LayoutParams(
                 -1,dp(61),Gravity.BOTTOM);
-            position.leftMargin=dp(11);
-            position.rightMargin=dp(11);
-            position.bottomMargin=dp(7);
             appBackground.addView(studioTabs,position);
         }
         activeStudioTab=page;
@@ -390,9 +389,9 @@ public class MainActivity extends Activity implements EditorPanel.Host {
         case "Meus projetos":showProjects();break;
         case "Neon":mutate(()->document.copyLook(ProjectStore.builtins().get(3).document));break;
     }}
-    private void showMenu(View anchor){PopupMenu p=new PopupMenu(this,anchor);String[] items={"Abrir imagem","Advanced Studio (foto original)","Câmera","Presets","Salvar projeto","Meus projetos","Copiar ajustes","Colar ajustes","Comparar original","Tela cheia","Restaurar ajustes","Restaurar transformação"};for(String x:items)p.getMenu().add(x);p.setOnMenuItemClickListener(item->{String t=item.getTitle().toString();switch(t){case "Abrir imagem":showImagePicker();break;
+    private void showMenu(View anchor){PopupMenu p=new PopupMenu(this,anchor);String[] items={"Abrir imagem","Advanced Studio (foto original)","Câmera","Presets","Salvar projeto","Meus projetos","Copiar ajustes","Colar ajustes","Comparar original","Tela cheia","Restaurar ajustes","Restaurar transformação","Configurações"};for(String x:items)p.getMenu().add(x);p.setOnMenuItemClickListener(item->{String t=item.getTitle().toString();switch(t){case "Abrir imagem":showImagePicker();break;
         case "Advanced Studio (foto original)":showAdvancedStudio(original);break;
-        case "Câmera":showCamera();break;case "Comparar original":comparing=!comparing;publish();break;case "Tela cheia":toggleFullscreen();break;case "Restaurar ajustes":mutate(()->document.copyLook(new EditorDocument()));break;case "Restaurar transformação":mutate(()->{document.left=document.top=0;document.right=document.bottom=1;document.rotation=0;document.flipX=document.flipY=false;});sizeStatus();break;default:action(t);}return true;});p.show();}
+        case "Câmera":showCamera();break;case "Configurações":showSettings();break;case "Comparar original":comparing=!comparing;publish();break;case "Tela cheia":toggleFullscreen();break;case "Restaurar ajustes":mutate(()->document.copyLook(new EditorDocument()));break;case "Restaurar transformação":mutate(()->{document.left=document.top=0;document.right=document.bottom=1;document.rotation=0;document.flipX=document.flipY=false;});sizeStatus();break;default:action(t);}return true;});p.show();}
     private void showCrop(){if(original==null||loading)return;if(cropEditor!=null)return;
         cropEditor=new CropEditor(this,original,document,sourceWidth(),sourceHeight(),new CropEditor.Listener(){public void cancel(){closeCrop();}public void apply(Rect ignored){RectF rect=cropEditor.normalizedRect();mutate(()->{document.left=rect.left;document.top=rect.top;document.right=rect.right;document.bottom=rect.bottom;});closeCrop();sizeStatus();}});appBackground.addView(cropEditor,new FrameLayout.LayoutParams(-1,-1));}
     private void closeCrop(){if(cropEditor!=null){appBackground.removeView(cropEditor);cropEditor=null;}}

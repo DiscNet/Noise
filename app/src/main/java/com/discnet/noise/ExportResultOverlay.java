@@ -1,55 +1,60 @@
 package com.discnet.noise;
 
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.view.View;
+import android.widget.*;
 
-/** Small non-modal Noise confirmation; no system notification or full-screen dialog. */
+/** Non-modal receipt for a completed export. */
 final class ExportResultOverlay extends FrameLayout {
-    ExportResultOverlay(Context context,Runnable done,Runnable share){
+    ExportResultOverlay(Context context, Runnable done, Runnable share) {
         super(context);
-        setClickable(false);
-        setFocusable(false);
-        LinearLayout toast=new LinearLayout(context);
-        toast.setOrientation(LinearLayout.HORIZONTAL);
-        toast.setGravity(Gravity.CENTER_VERTICAL);
-        toast.setPadding(dp(14),dp(7),dp(7),dp(7));
-        GradientDrawable background=new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            new int[]{0xff30213e,0xff15121a});
-        background.setCornerRadius(dp(10));
-        background.setStroke(Math.max(1,dp(1)),0xff6e5782);
-        toast.setBackground(background);
-        toast.setElevation(dp(8));
-        LayoutParams p=new LayoutParams(-1,dp(64),Gravity.BOTTOM);
-        p.leftMargin=dp(17);p.rightMargin=dp(17);p.bottomMargin=dp(25);
-        addView(toast,p);
-        TextView status=text("Imagem salva em Pictures/Noise!",12,Color.WHITE);
-        status.setSingleLine(false);
-        toast.addView(status,new LinearLayout.LayoutParams(0,-1,1));
-        TextView shareButton=text("Compartilhar",12,Color.WHITE);
-        shareButton.setGravity(Gravity.CENTER);
-        shareButton.setBackground(chip());
-        LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(dp(102),dp(42));
-        sp.leftMargin=dp(7);toast.addView(shareButton,sp);
-        shareButton.setOnClickListener(v->share.run());
-        TextView close=text("×",23,Color.WHITE);
-        close.setGravity(Gravity.CENTER);
-        toast.addView(close,new LinearLayout.LayoutParams(dp(32),dp(42)));
-        close.setContentDescription("Fechar confirmação");
-        close.setOnClickListener(v->done.run());
+        LinearLayout receipt = new LinearLayout(context);
+        receipt.setOrientation(LinearLayout.VERTICAL);
+        receipt.setPadding(dp(16), dp(12), dp(8), dp(8));
+        receipt.setBackground(EditorTheme.panel(context, EditorTheme.RAISED, 0, 12, 0));
+        receipt.setElevation(dp(6));
+        LayoutParams position = new LayoutParams(-1, -2, Gravity.BOTTOM);
+        position.setMargins(dp(12), 0, dp(12), dp(12));
+        addView(receipt, position);
+
+        LinearLayout header = new LinearLayout(context);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        receipt.addView(header, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout copy = new LinearLayout(context);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        header.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView status = label("Foto salva", 17, EditorTheme.INK);
+        status.setTypeface(NoiseTypography.bold(context));
+        copy.addView(status);
+        copy.addView(label("Pictures/Noise!", 14, EditorTheme.MUTED));
+
+        ImageView close = IconArt.button(context, IconArt.CLOSE, "Fechar confirmação");
+        close.setBackground(EditorTheme.touchSurface(context, EditorTheme.RAISED, 8));
+        close.setOnClickListener(v -> done.run());
+        header.addView(close, new LinearLayout.LayoutParams(dp(48), dp(48)));
+
+        TextView action = label("Compartilhar", 15, EditorTheme.ACCENT);
+        action.setTypeface(NoiseTypography.bold(context));
+        action.setGravity(Gravity.CENTER);
+        action.setMinHeight(dp(48));
+        action.setPadding(dp(12), 0, dp(12), 0);
+        action.setBackground(EditorTheme.touchSurface(context, EditorTheme.RAISED, 8));
+        action.setFocusable(true);
+        action.setOnClickListener(v -> share.run());
+        LinearLayout.LayoutParams button = new LinearLayout.LayoutParams(-2, -2);
+        button.gravity = Gravity.END;
+        receipt.addView(action, button);
     }
-    private GradientDrawable chip(){
-        GradientDrawable d=new GradientDrawable();
-        d.setColor(0xff53326e);d.setCornerRadius(dp(6));return d;
+
+    private TextView label(String text, int size, int color) {
+        TextView view = new TextView(getContext());
+        view.setText(text);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        view.setTypeface(NoiseTypography.regular(getContext()));
+        return view;
     }
-    private TextView text(String value,int size,int color){
-        TextView t=new TextView(getContext());t.setText(value);
-        t.setTextColor(color);t.setTextSize(size);return t;
-    }
-    private int dp(float v){return EditorTheme.dp(getContext(),v);}
+    private int dp(float value) { return EditorTheme.dp(getContext(), value); }
 }

@@ -2,73 +2,51 @@ package com.discnet.noise;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.TextView;
+import android.widget.*;
 
-/** Modal progress while an image is actually being rendered and committed to storage. */
+/** Modal progress while rendering and writing the photo. */
 final class ExportProgressOverlay extends FrameLayout {
     private final TextView message;
 
     ExportProgressOverlay(Context context) {
         super(context);
-        setBackgroundColor(0xe509070e);
+        setBackgroundColor(0xc2100f14);
         setClickable(true);
         setFocusable(true);
-        setContentDescription("Salvando foto, aguarde a conclusão");
-        LinearLayout panel=new LinearLayout(context);
+        LinearLayout panel = new LinearLayout(context);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setGravity(Gravity.CENTER);
-        panel.setPadding(dp(25),dp(24),dp(25),dp(24));
-        GradientDrawable background=new GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            new int[]{OrbitalMaterial.DEEP_PURPLE,OrbitalMaterial.BLACK});
-        background.setCornerRadius(dp(5));
-        background.setStroke(Math.max(1,dp(1)),0xff8d62b7);
-        panel.setBackground(background);
-        LayoutParams card=new LayoutParams(-1,-2,Gravity.CENTER);
-        card.leftMargin=dp(32);
-        card.rightMargin=dp(32);
-        addView(panel,card);
+        panel.setPadding(dp(20), dp(18), dp(20), dp(18));
+        panel.setBackground(EditorTheme.panel(context, EditorTheme.SURFACE, 0, 12, 0));
+        int width = Math.min(dp(360), getResources().getDisplayMetrics().widthPixels - dp(32));
+        addView(panel, new LayoutParams(width, -2, Gravity.CENTER));
 
-        TextView title=new TextView(context);
-        title.setText("SALVANDO FOTO");
-        title.setTextColor(OrbitalMaterial.WHITE);
-        title.setTextSize(17);
-        title.setLetterSpacing(.10f);
+        LinearLayout heading = new LinearLayout(context);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        panel.addView(heading, new LinearLayout.LayoutParams(-1, -2));
+        ProgressBar spinner = new ProgressBar(context);
+        spinner.setIndeterminateTintList(ColorStateList.valueOf(EditorTheme.ACCENT));
+        spinner.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        heading.addView(spinner, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        TextView title = new TextView(context);
+        title.setPadding(dp(12), 0, 0, 0);
+        title.setText("Salvando foto");
+        title.setTextSize(20);
+        title.setTextColor(EditorTheme.INK);
         title.setTypeface(NoiseTypography.bold(context));
-        title.setGravity(Gravity.CENTER);
-        panel.addView(title,new LinearLayout.LayoutParams(-1,dp(38)));
+        heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
 
-        ProgressBar spinner=new ProgressBar(context,null,android.R.attr.progressBarStyleLarge);
-        spinner.setIndeterminate(true);
-        spinner.setIndeterminateTintList(ColorStateList.valueOf(OrbitalMaterial.WHITE));
-        LinearLayout.LayoutParams wheel=new LinearLayout.LayoutParams(dp(48),dp(48));
-        wheel.topMargin=dp(12);
-        wheel.bottomMargin=dp(15);
-        panel.addView(spinner,wheel);
-
-        message=new TextView(context);
-        message.setText("Processando e exportando imagem…");
-        message.setTextColor(0xffd9c7ee);
-        message.setTextSize(12);
-        message.setGravity(Gravity.CENTER);
-        panel.addView(message,new LinearLayout.LayoutParams(-1,-2));
-
-        TextView note=new TextView(context);
-        note.setText("Aguarde a confirmação de salvamento.");
-        note.setTextSize(11);
-        note.setGravity(Gravity.CENTER);
-        note.setTextColor(0xffb9a4cb);
-        LinearLayout.LayoutParams noteParams=new LinearLayout.LayoutParams(-1,-2);
-        noteParams.topMargin=dp(9);
-        panel.addView(note,noteParams);
+        message = new TextView(context);
+        message.setText("Preparando a imagem…");
+        message.setTextColor(EditorTheme.MUTED);
+        message.setTypeface(NoiseTypography.regular(context));
+        message.setTextSize(15);
+        message.setPadding(0, dp(12), 0, 0);
+        message.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        panel.addView(message, new LinearLayout.LayoutParams(-1, -2));
     }
-    void setStage(String status){message.setText(status);}
-    private int dp(float size){return EditorTheme.dp(getContext(),size);}
+
+    void setStage(String status) { message.setText(status); }
+    private int dp(float value) { return EditorTheme.dp(getContext(), value); }
 }

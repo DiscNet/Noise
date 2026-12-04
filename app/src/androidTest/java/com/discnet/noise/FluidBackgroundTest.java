@@ -16,7 +16,7 @@ final class FluidBackgroundTest {
         if (!condition) throw new AssertionError(description);
     }
     static void run(Instrumentation test, MainActivity activity, HomeScreen home) throws Exception {
-        OrganicBackdrop backdrop = (OrganicBackdrop)home.getChildAt(0);
+        OrganicBackdrop backdrop = home.findViewById(R.id.home_ink);
         long deadline = SystemClock.uptimeMillis() + 15000;
         while ((backdrop.renderer() == null || backdrop.renderer().frames < 2) && SystemClock.uptimeMillis() < deadline)
             SystemClock.sleep(40);
@@ -44,8 +44,8 @@ final class FluidBackgroundTest {
             for (int i=0;i<3;i++) {
                 MotionEvent event = MotionEvent.obtain(now, now+i*20,
                     i==0?MotionEvent.ACTION_DOWN:i==1?MotionEvent.ACTION_MOVE:MotionEvent.ACTION_CANCEL,
-                    home.getWidth()*.12f+i*12, home.getHeight()*.40f, 0);
-                home.dispatchTouchEvent(event); event.recycle();
+                    backdrop.getWidth()*.32f+i*12, backdrop.getHeight()*.40f, 0);
+                home.findViewById(R.id.home_import).dispatchTouchEvent(event); event.recycle();
             }
         });
         require(!backdrop.isClickable() && !backdrop.texture().isClickable(), "Fluid layer cannot take over navigation");
