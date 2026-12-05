@@ -207,3 +207,6 @@ A suíte de instrumentação verifica shaders, ajustes, comparação com o origi
 <sub>Inspirado por fluxos de edição de imagem como Photopea e Lightroom Mobile. Noise! é um projeto independente.</sub>
 
 </div>
+
+### Retículas do Spoti
+Na categoria Dither: Spoti Dither (Cyber Print), LED Matrix e Halftone. Os novos projetos usam Spoti Dither como método inicial, com intensidade inicialmente neutra. Selecionar o método ativa o efeito. Cyber Print usa Bayer 2/4/8, quatro tintas e limiares ajustáveis; LED Matrix usa 33 níveis de emissão, grade fixa, seis paletas e halo radial; Halftone usa círculos/quadrados/linhas, tamanho, cobertura e cinco paletas. A prévia e exportação compartilham o shader GPU. A amostragem de cada célula é aproximada por quatro pontos, em vez do redimensionamento do Canvas do Spoti; halos vizinhos usam amostra central. Neon, Bayer e Threshold legados e o preset Nonqual permanecem. Projetos antigos mantêm seus IDs e os novos controles são serializados com os demais ajustes.

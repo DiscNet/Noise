@@ -973,7 +973,8 @@ public class NoiseSmokeTest extends Instrumentation {
             analog.recycle();clean.recycle();bypassFilm.recycle();
             for(int id=0;id<AdjustmentSpec.COUNT;id++){
                 EditorDocument lo=new EditorDocument();
-                if(id>=20&&id<26)lo.values[9]=1;
+                if(id>=20&&id<26){lo.values[9]=1;lo.ditherMethod=0;}
+                if(id>=69){lo.values[9]=1;lo.ditherMethod=id<=74?3:id<=80?4:5;}
                 if(id>=26&&id<44)lo.values[26+((id-26)/6)*6]=1;
                 if(id>=44&&id<50)lo.asciiEnabled=true;
                 if(id==55||id==56)lo.values[54]=1;
@@ -986,6 +987,21 @@ public class NoiseSmokeTest extends Instrumentation {
                 Bitmap a=GpuExporter.render(getTargetContext(),controlsFixture,lo.gpu(false));Bitmap b=GpuExporter.render(getTargetContext(),controlsFixture,hi.gpu(false));int changed=0;
                 for(int y=0;y<96;y++)for(int x=0;x<128;x++)if(a.getPixel(x,y)!=b.getPixel(x,y))changed++;
                 require(changed>0,"Control "+id+" "+AdjustmentSpec.NAMES[id]+" changes pixels");a.recycle();b.recycle();
+            }
+            stage("Spoti print modes and serialization");
+            for(int method=3;method<=5;method++){
+                EditorDocument print=new EditorDocument();print.ditherMethod=method;print.values[9]=1f;
+                EditorDocument restored=EditorDocument.fromJson(print.toJson());
+                require(restored.ditherMethod==method,"Print mode survives project round trip");
+                Bitmap a=GpuExporter.render(getTargetContext(),controlsFixture,print.gpu(false));
+                Bitmap b=GpuExporter.render(getTargetContext(),controlsFixture,restored.gpu(false));
+                int changed=0;
+                for(int y=0;y<96;y++)for(int x=0;x<128;x++){
+                    require(a.getPixel(x,y)==b.getPixel(x,y),"Print deterministic export");
+                    if(a.getPixel(x,y)!=controlsFixture.getPixel(x,y))changed++;
+                    if(method==3){int pixel=a.getPixel(x,y)&0xffffff;require(pixel==0x0d0222||pixel==0xdf2b6d||pixel==0x30c5d8||pixel==0xd0f9fe,"Cyber Print four flat inks");}
+                }
+                require(changed>100,"Print mode changes real pixels");a.recycle();b.recycle();
             }
             stage("Bayer, threshold and tonal ASCII");
             EditorDocument ordered=new EditorDocument();ordered.values[9]=1;ordered.ditherMethod=1;ordered.ditherPalette=1;

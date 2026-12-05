@@ -53,7 +53,7 @@ final class ProjectStore {
     static ArrayList<Preset> builtins(){ArrayList<Preset> p=new ArrayList<>();EditorDocument d=new EditorDocument();d.values[3]=.16f;d.values[51]=.16f;d.values[1]=.12f;p.add(new Preset("builtin-clean","Essencial",d));
         d=new EditorDocument();d.values[52]=.18f;d.values[12]=.22f;d.values[54]=.22f;d.values[4]=-.22f;p.add(new Preset("builtin-film","Filme suave",d));
         d=new EditorDocument();d.values[0]=-1;d.values[3]=.25f;d.values[54]=.18f;p.add(new Preset("builtin-mono","Prata",d));
-        d=new EditorDocument();d.values[9]=.94f;d.values[10]=.5f;p.add(new Preset("builtin-neon","Nonqual",d));
+        d=new EditorDocument();d.ditherMethod=0;d.values[9]=.94f;d.values[10]=.5f;p.add(new Preset("builtin-neon","Nonqual",d));
         d=new EditorDocument();d.asciiEnabled=true;d.asciiDither=true;
         p.add(new Preset("builtin-ascii","ASCII Nonqual",d));
 
@@ -157,6 +157,9 @@ final class ProjectStore {
             look.document.values[54]=0f;  // normal grain
             look.document.values[65]=0f;  // multiscale film grain
         }
+        d=new EditorDocument();d.ditherMethod=AdjustmentSpec.SPOTI;d.values[9]=1f;p.add(new Preset("builtin-spoti-dither","Spoti · Cyber Print",d));
+        d=new EditorDocument();d.ditherMethod=AdjustmentSpec.LED;d.values[9]=1f;p.add(new Preset("builtin-led-matrix","LED Matrix · Âmbar",d));
+        d=new EditorDocument();d.ditherMethod=AdjustmentSpec.HALFTONE;d.values[9]=1f;p.add(new Preset("builtin-halftone","Halftone · Jornal",d));
         return p;
     }
 }

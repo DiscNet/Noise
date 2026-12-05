@@ -16,7 +16,7 @@ final class GlPipeline {
     private int texture,glyphTexture,toneTexture,toneFbo,width,height,toneKey;
     private boolean toneValid;
     private int sourceWidth,sourceHeight;
-    private static final String[] NAMES={"uImage","uSize","uColor","uTone","uHue","uStyle","uFxA","uFxB","uDitherA","uDitherB","uRingsA","uRingsB","uCrtA","uCrtB","uGlitchA","uGlitchB","uAsciiA","uAsciiB","uAsciiEnabled","uAsciiColored","uAsciiDither","uAsciiSymbols","uGlyphs","uPatternScale","uInvert","uOriginal","uExport","uLight","uGrain","uGlow","uDetail","uDitherMethod","uDitherPalette","uNoiseControl","uHDR","uBlend","uWheelShadows","uWheelMidtones","uWheelHighlights","uCurveHH0","uCurveHH1","uCurveHS0","uCurveHS1","uCurveSS0","uCurveSS1","uFilm"};
+    private static final String[] NAMES={"uImage","uSize","uPrintSize","uColor","uTone","uHue","uStyle","uFxA","uFxB","uDitherA","uDitherB","uRingsA","uRingsB","uCrtA","uCrtB","uGlitchA","uGlitchB","uAsciiA","uAsciiB","uAsciiEnabled","uAsciiColored","uAsciiDither","uAsciiSymbols","uGlyphs","uPatternScale","uInvert","uOriginal","uExport","uLight","uGrain","uGlow","uDetail","uDitherMethod","uDitherPalette","uNoiseControl","uHDR","uBlend","uWheelShadows","uWheelMidtones","uWheelHighlights","uCurveHH0","uCurveHH1","uCurveHS0","uCurveHS1","uCurveSS0","uCurveSS1","uFilm"};
     GlPipeline(Context context)throws IOException{
         program=link(read(context,"editor.vert"),read(context,"editor.frag"));
         toneProgram=link(read(context,"editor.vert"),read(context,"tone.frag"));
@@ -79,6 +79,7 @@ final class GlPipeline {
         glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,s.original?texture:toneTexture);glUniform1i(uniforms.get("uImage"),0);
         // One canonical image-space grid at a 1600px long edge, independent of viewport/zoom/export.
         float factor=Math.min(1,1600f/Math.max(sw,sh));glUniform2f(uniforms.get("uSize"),sw*factor,sh*factor);
+        float printFactor=Math.min(1,1800f/Math.max(sw,sh));glUniform2f(uniforms.get("uPrintSize"),Math.max(1,Math.round(sw*printFactor)),Math.max(1,Math.round(sh*printFactor)));
         glUniform4fv(uniforms.get("uColor"),1,s.color,0);glUniform4fv(uniforms.get("uTone"),1,s.tone,0);glUniform2fv(uniforms.get("uHue"),1,s.hue,0);
         glUniform3fv(uniforms.get("uStyle"),1,s.style,0);glUniform4fv(uniforms.get("uFxA"),1,s.fxA,0);glUniform4fv(uniforms.get("uFxB"),1,s.fxB,0);
         glUniform4fv(uniforms.get("uDitherA"),1,s.ditherA,0);glUniform2fv(uniforms.get("uDitherB"),1,s.ditherB,0);

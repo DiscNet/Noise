@@ -128,12 +128,25 @@ final class EditorPanel extends LinearLayout {
         }else if(category==3){
             parameterPicker(AdjustmentSpec.EFFECT_PARAMS[effect],3+effect);
         }else if(category==4){
-            choices(new String[]{"Neon","Bayer 4×4","Threshold"},d.ditherMethod,n->change(()->{d.ditherMethod=n;if(n>0)d.values[9]=Math.min(1,d.values[9]);rebuild();}));
+            choices(new String[]{"Spoti Dither","LED Matrix","Halftone","Neon legado","Bayer legado","Threshold"},d.ditherMethod>=3?d.ditherMethod-3:d.ditherMethod+3,n->change(()->{AdjustmentSpec.choosePrint(d,n<3?n+3:n-3);rebuild();}));
             rows[9].slider.setMax(d.ditherMethod==0?2000:1000);add(9);
-            if(d.ditherMethod>0)choices(new String[]{"Nonqual","P&B","RGB"},d.ditherPalette,n->change(()->{d.ditherPalette=n;rebuild();}));
-            for(int i:new int[]{20,23,24})add(i);
-            if(d.ditherMethod==0)for(int i:new int[]{21,22,25})add(i);
-            if(d.ditherMethod==0)button("Aplicar Nonqual",()->host.action("Neon"));
+            if(d.ditherMethod==AdjustmentSpec.SPOTI){
+                choices(new String[]{"Cyber Print","P&B","Roxo + laranja","Teal & Orange"},d.ditherPalette,n->change(()->{d.ditherPalette=n;rebuild();}));
+                for(int i:AdjustmentSpec.SPOTI_PARAMS){if(i!=74)add(i);}
+                choices(new String[]{"Bayer 2×2","Bayer 4×4","Bayer 8×8"},Math.round(d.value(74)*2),n->change(()->{d.values[74]=n*.5f;d.disabled[74]=false;rebuild();}));
+            }else if(d.ditherMethod==AdjustmentSpec.LED){
+                choices(new String[]{"Âmbar","Vermelho","Verde","Azul-gelo","Violeta","Branco quente"},d.ditherPalette,n->change(()->{d.ditherPalette=n;rebuild();}));
+                for(int i:AdjustmentSpec.LED_PARAMS)add(i);
+            }else if(d.ditherMethod==AdjustmentSpec.HALFTONE){
+                choices(new String[]{"Jornal","P&B","Roxo","Cores originais","Roxo + laranja"},d.ditherPalette,n->change(()->{d.ditherPalette=n;rebuild();}));
+                add(81);add(82);
+                choices(new String[]{"Círculos","Quadrados","Linhas"},Math.round(d.value(83)*2),n->change(()->{d.values[83]=n*.5f;d.disabled[83]=false;rebuild();}));
+            }else{
+                if(d.ditherMethod>0)choices(new String[]{"Nonqual","P&B","RGB"},d.ditherPalette,n->change(()->{d.ditherPalette=n;rebuild();}));
+                for(int i:new int[]{20,23,24})add(i);
+                if(d.ditherMethod==0)for(int i:new int[]{21,22,25})add(i);
+                if(d.ditherMethod==0)button("Aplicar Nonqual",()->host.action("Neon"));
+            }
         }else if(category==5){
             choices(new String[]{"Imagem original","Monocromático","Foto","Nonqual"},
                 !d.asciiEnabled?0:d.asciiDither?3:d.asciiColored?2:1,

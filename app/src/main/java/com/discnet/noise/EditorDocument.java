@@ -8,7 +8,7 @@ final class EditorDocument {
     final float[] values=new float[AdjustmentSpec.COUNT];
     final boolean[] disabled=new boolean[AdjustmentSpec.COUNT];
     boolean invert,asciiEnabled,asciiColored,asciiDither,asciiSymbols,grainColored;
-    int ditherMethod,ditherPalette,rotation;
+    int ditherMethod=AdjustmentSpec.SPOTI,ditherPalette,rotation;
     boolean flipX,flipY;
     float left=0,top=0,right=1,bottom=1;
     int outputLongEdge=0,jpegQuality=95;
@@ -90,7 +90,7 @@ final class EditorDocument {
         }
         d.invert=o.optBoolean("invert");d.asciiEnabled=o.optBoolean("asciiEnabled");d.asciiColored=o.optBoolean("asciiColored");
         d.asciiDither=o.optBoolean("asciiDither");d.asciiSymbols=o.optBoolean("asciiSymbols");d.grainColored=o.optBoolean("grainColored");
-        d.ditherMethod=Math.max(0,Math.min(2,o.optInt("ditherMethod")));d.ditherPalette=Math.max(0,Math.min(2,o.optInt("ditherPalette")));
+        d.ditherMethod=Math.max(0,Math.min(AdjustmentSpec.HALFTONE,o.optInt("ditherMethod",0)));d.ditherPalette=Math.max(0,Math.min(AdjustmentSpec.paletteMax(d.ditherMethod),o.optInt("ditherPalette")));
         d.rotation=Math.floorMod(o.optInt("rotation"),4);d.flipX=o.optBoolean("flipX");d.flipY=o.optBoolean("flipY");
         JSONArray c=o.optJSONArray("crop");
         if(c!=null&&c.length()==4){

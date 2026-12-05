@@ -6,6 +6,7 @@ precision mediump float;
 varying vec2 vTexCoord;
 uniform sampler2D uImage;
 uniform vec2 uSize;
+uniform vec2 uPrintSize; // Image Lab canonical 1800 px grid
 uniform vec4 uColor;  // saturation, vibrance, exposure, contrast
 uniform vec4 uTone;   // highlights, whites, blacks, noise
 uniform vec2 uHue;
@@ -36,7 +37,7 @@ uniform vec2 uGlow; // threshold and isotropic radius
 uniform vec2 uDetail;
 uniform vec2 uHDR; // range in tone FBO, local contrast in final pass
 uniform vec4 uFilm; // multiscale grain, stock response, halation, light leak
-uniform int uDitherMethod; // 0 original Neon, 1 Bayer, 2 Threshold
+uniform int uDitherMethod; // 0 legacy Neon, 1 legacy Bayer, 2 Threshold, 3 Spoti, 4 LED, 5 Halftone
 uniform int uDitherPalette; // 0 blue/orange/red, 1 mono, 2 quantized RGB
 
 
@@ -102,6 +103,109 @@ vec3 neonPalette(float light, float warmth, float edge) {
     // Magenta rim light around silhouettes, not flat purple everywhere.
     p = mix(p, vec3(1.0, 0.09, 0.67), edge * (0.19 + 0.25 * (1.0 - w)));
     return mix(p, vec3(0.91, 0.88, 1.0), smoothstep(0.79, 1.0, t) * (1.0 - w) * 0.65);
+}
+
+
+// Spoti Image Lab port. All samples are in the same source-space grid for preview/export.
+float bayer2rank(vec2 p){
+    vec2 b=mod(floor(p),2.0);
+    return b.y<.5 ? (b.x<.5?0.0:2.0) : (b.x<.5?3.0:1.0);
+}
+float spotiThreshold(vec2 p,float matrixChoice){
+    if(matrixChoice<.5)return (bayer2rank(p)+.5)/4.0;
+    if(matrixChoice<1.5)return bayer4(p);
+    return (16.0*bayer2rank(p)+4.0*bayer2rank(floor(p/2.0))+bayer2rank(floor(p/4.0))+.5)/64.0;
+}
+vec3 printSample(vec2 uv,vec3 paper){
+    vec4 s=texture2D(uImage,clamp(uv,0.0,1.0));
+    return s.rgb+paper*(1.0-s.a);
+}
+vec3 printCell(vec2 center,vec2 stepSize,vec3 paper){
+    vec2 d=stepSize*.25;
+    return .25*(printSample(center+vec2(-d.x,-d.y),paper)+printSample(center+vec2(d.x,-d.y),paper)+printSample(center+vec2(-d.x,d.y),paper)+printSample(center+d,paper));
+}
+vec3 spotiPrint(){
+    vec3 shadow=vec3(0.05098039,0.00784314,0.13333333),midInk=vec3(0.87450980,0.16862745,0.42745098),coolInk=vec3(0.18823529,0.77254902,0.84705882),highInk=vec3(0.81568627,0.97647059,0.99607843);
+    if(uDitherPalette==1){shadow=vec3(.067);midInk=vec3(.467);coolInk=midInk;highInk=vec3(1.0);}
+    if(uDitherPalette==2){shadow=vec3(0.12941176,0.04705882,0.23921569);midInk=vec3(0.48235294,0.19215686,0.73333333);coolInk=vec3(0.94117647,0.47058824,0.16470588);highInk=vec3(1.00000000,0.81960784,0.54117647);}
+    if(uDitherPalette==3){shadow=vec3(0.03137255,0.16078431,0.18431373);midInk=vec3(0.07843137,0.48627451,0.51372549);coolInk=vec3(0.90980392,0.47058824,0.21568627);highInk=vec3(1.00000000,0.87843137,0.69019608);}
+    float pixel=max(1.0,floor(uDitherA.x+.5));
+    vec2 count=ceil(uPrintSize/pixel),cell=min(floor(vTexCoord*uPrintSize/pixel),count-1.0);
+    vec3 src=printCell((cell+.5)/count,1.0/count,shadow);
+    float threshold=clamp(.5+(spotiThreshold(cell,uDitherB.y)-.5)*uDitherA.y,0.0,1.0);
+    float l=clamp((luminance(src)-.5)*1.45+.5-.025,0.0,1.0);
+    float black=uDitherA.z,white=max(black+.11,uDitherB.x);
+    float v=clamp((l-black)/(white-black),0.0,1.0);
+    float mid=clamp((uDitherA.w-black)/(white-black),.08,.92);
+    bool cool=max(src.g,src.b)-src.r>12.0/255.0&&(src.g+src.b)*.5-src.r>7.0/255.0;
+    vec3 ink=cool?coolInk:midInk;
+    if(v<=0.0)return shadow;
+    if(v>=1.0)return highInk;
+    if(v<mid)return v/mid>threshold?ink:shadow;
+    return (v-mid)/(1.0-mid)>threshold?highInk:ink;
+}
+vec4 premulInk(vec3 rgb,float alpha){return vec4(rgb*alpha,alpha);}
+vec4 ledEmitter(float dist,float t,vec3 emission,vec3 core){
+    float off=clamp(uDitherA.w,0.0,.15),a=off+(1.0-off)*t;
+    float edge=clamp(uDitherA.y,.15,.38)/.85;
+    float halo=clamp(uDitherA.z*t*t*.22,0.0,.5);
+    vec3 center=mix(emission,core,pow(t,1.5));
+    float k=dist/.85, p1=edge*.65,p2=edge*.92,p3=edge*1.12,p4=max(p3+.015,.61);
+    vec4 s0=premulInk(center,a),s1=premulInk(emission,a*.92),s2=premulInk(emission,max(a*.10,halo)),s3=premulInk(emission,halo*.25);
+    if(k<=p1)return s0;
+    if(k<=p2)return mix(s0,s1,(k-p1)/(p2-p1));
+    if(k<=p3)return mix(s1,s2,(k-p2)/(p3-p2));
+    if(k<=p4)return mix(s2,s3,(k-p3)/(p4-p3));
+    return mix(s3,vec4(0.0),clamp((k-p4)/(1.0-p4),0.0,1.0));
+}
+vec4 ledAt(vec2 cell,vec2 count,vec2 pos,vec3 emission,vec3 core,vec3 paper,bool primary){
+    if(any(lessThan(cell,vec2(0.0)))||any(greaterThanEqual(cell,count)))return vec4(0.0);
+    vec2 center=cell+.5,delta=(pos-center)*(uPrintSize/count);
+    float pitch=min(uPrintSize.x/count.x,uPrintSize.y/count.y),dist=length(delta)/pitch;
+    if(dist>=.85)return vec4(0.0);
+    vec3 src;
+    if(primary)src=printCell(center/count,1.0/count,paper);
+    else src=printSample(center/count,paper);
+    float l=clamp((luminance(src)-.5)*1.28+.5-.025,0.0,1.0);
+    float light=clamp((l-uDitherB.y)/(1.0-uDitherB.y)*uDitherB.x,0.0,1.0);
+    float t=floor(pow(light,1.3)*32.0+.5)/32.0;
+    return ledEmitter(dist,t,emission,core);
+}
+vec3 ledMatrixPrint(){
+    vec3 emission=vec3(1.00000000,0.59607843,0.18431373),core=vec3(1.00000000,0.94117647,0.72156863),paper=vec3(0.01176471,0.00784314,0.00784314);
+    if(uDitherPalette==1){emission=vec3(0.94509804,0.19607843,0.18823529);core=vec3(1.00000000,0.82352941,0.69019608);paper=vec3(0.02745098,0.00784314,0.00784314);}
+    if(uDitherPalette==2){emission=vec3(0.30196078,0.89019608,0.47058824);core=vec3(0.86274510,1.00000000,0.87843137);paper=vec3(0.00784314,0.02745098,0.01568627);}
+    if(uDitherPalette==3){emission=vec3(0.25490196,0.72549020,1.00000000);core=vec3(0.88235294,0.98039216,1.00000000);paper=vec3(0.00784314,0.01960784,0.03529412);}
+    if(uDitherPalette==4){emission=vec3(0.66274510,0.41568627,1.00000000);core=vec3(0.94509804,0.86274510,1.00000000);paper=vec3(0.02352941,0.01176471,0.03529412);}
+    if(uDitherPalette==5){emission=vec3(1.00000000,0.83529412,0.62745098);core=vec3(1.00000000,0.99215686,0.94117647);paper=vec3(0.01568627,0.01176471,0.00784314);}
+    float cols=max(1.0,min(floor(uDitherA.x+.5),floor(280.0*uPrintSize.x/uPrintSize.y)));
+    vec2 count=vec2(cols,max(1.0,min(280.0,floor(uPrintSize.y/uPrintSize.x*cols+.5))));
+    vec2 pos=vTexCoord*count,cell=min(floor(pos),count-1.0),side=step(vec2(.5),fract(pos))*2.0-1.0;
+    // At most four emitters overlap; evaluate neighboring halos only within their optical radius.
+    vec4 a=ledAt(cell+side,count,pos,emission,core,paper,false);
+    vec4 b=ledAt(cell+vec2(side.x,0.0),count,pos,emission,core,paper,false);
+    vec4 d=ledAt(cell+vec2(0.0,side.y),count,pos,emission,core,paper,false);
+    vec4 e=ledAt(cell,count,pos,emission,core,paper,true);
+    vec3 color=paper*(1.0-a.a)+a.rgb;color=color*(1.0-b.a)+b.rgb;
+    color=color*(1.0-d.a)+d.rgb;return color*(1.0-e.a)+e.rgb;
+}
+vec3 halftonePrint(){
+    vec3 ink=vec3(0.09019608,0.07450980,0.10980392),paper=vec3(0.96470588,0.94509804,0.90980392);
+    if(uDitherPalette==1){ink=vec3(0.0);paper=vec3(1.0);}
+    if(uDitherPalette==2){ink=vec3(0.83529412,0.71372549,1.00000000);paper=vec3(0.08235294,0.07058824,0.10588235);}
+    if(uDitherPalette==3){paper=vec3(1.0);}
+    if(uDitherPalette==4){ink=vec3(0.22352941,0.09019608,0.39607843);paper=vec3(1.00000000,0.60784314,0.21176471);}
+    vec2 count=ceil(uPrintSize/max(3.0,floor(uDitherA.x+.5))),size=uPrintSize/count;
+    vec2 pos=vTexCoord*count,cell=min(floor(pos),count-1.0);
+    vec3 src=printCell((cell+.5)/count,1.0/count,paper);
+    float l=clamp((luminance(src)-.5)*1.15+.5,0.0,1.0);
+    float t=luminance(paper)<luminance(ink)?l:1.0-l;
+    if(uDitherPalette==3)ink=src;
+    vec2 local=abs(pos-cell-.5)*size;
+    float r=sqrt(t)*min(size.x,size.y)*.5*uDitherA.y;
+    float shape=uDitherA.z,dist=shape<.5?length(local):shape<1.5?max(local.x,local.y):local.y;
+    float mask=r<.12?0.0:step(dist,r);
+    return mix(paper,ink,mask);
 }
 
 void main() {
@@ -324,7 +428,7 @@ void main() {
                 straight(texture2D(uImage,vTexCoord-vec2(0,d.y))))*.25;
             c=clamp(c+(straight(source)-avg)*uDetail.x*.8,0.0,1.0);
         }
-        if(uStyle.x>.001 && uDitherMethod>0){
+        if(uStyle.x>.001 && uDitherMethod>0 && uDitherMethod<3){
             vec2 cell=floor((vTexCoord*uSize+(uDitherA.yz-.5)*uSize*.42)/exp2(uDitherA.w*4.0));
             float threshold=uDitherMethod==1?bayer4(cell):.5;
             float levels=floor(mix(3.0,11.0,uDitherA.x)+.5);
@@ -539,6 +643,15 @@ void main() {
             c=mix(c,glitchColor,min(uGlitchA.x,1.0));
         }
 
+        // Print styles are rendered after the legacy effects, from the graded source.
+        if(uStyle.x>.001 && uDitherMethod>=3){
+            vec3 printColor;
+            if(uDitherMethod==3)printColor=spotiPrint();
+            else if(uDitherMethod==4)printColor=ledMatrixPrint();
+            else printColor=halftonePrint();
+            c=mix(c,printColor,min(1.0,uStyle.x));
+        }
+
         // Full character art, not a text file or an overlay of raw pixels:
         // each image-space cell chooses a real glyph from the GPU atlas using
         // a locally averaged luminance. Every fragment in the cell uses the
@@ -589,7 +702,7 @@ void main() {
 
     // ASCII is a fully rasterized photo with an opaque black/white paper
     // background, including when the original input had transparent pixels.
-    float outputAlpha = (uAsciiEnabled && !uOriginal) ? 1.0 : source.a;
+    float outputAlpha = uOriginal?source.a:uAsciiEnabled?1.0:mix(source.a,1.0,uDitherMethod>=3?min(1.0,uStyle.x):0.0);
     if (uExport) {
         gl_FragColor = vec4(outputAlpha > 0.0001 ? c : vec3(0.0), outputAlpha);
     } else {

@@ -37,6 +37,16 @@ public final class EditState {
         blend=new float[]{d.value(64),d.blendMode};
         film=new float[]{d.value(65),d.value(66),d.value(67),d.value(68)};
         ditherMethod=d.ditherMethod;ditherPalette=d.ditherPalette;
+        // Reuse the existing six GPU slots: new methods have disjoint, calibrated controls.
+        int[] print=ditherMethod==AdjustmentSpec.SPOTI?AdjustmentSpec.SPOTI_PARAMS:
+            ditherMethod==AdjustmentSpec.LED?AdjustmentSpec.LED_PARAMS:
+            ditherMethod==AdjustmentSpec.HALFTONE?AdjustmentSpec.HALFTONE_PARAMS:null;
+        if(print!=null){
+            for(int i=0;i<print.length;i++){
+                float v=AdjustmentSpec.printValue(print[i],d.value(print[i]));
+                if(i<4)ditherA[i]=v;else ditherB[i-4]=v;
+            }
+        }
         left=d.left;top=d.top;right=d.right;bottom=d.bottom;rotation=d.rotation;flipX=d.flipX;flipY=d.flipY;
     }
     private static float[] slice(EditorDocument d,int from,int to){float[] a=new float[to-from];for(int i=from;i<to;i++)a[i-from]=d.value(i);return a;}
