@@ -469,6 +469,33 @@ public class NoiseSmokeTest extends Instrumentation {
                 require(diff>70,"Grain-free retro film still changes real GPU pixels");
                 photo.recycle();styled.recycle();baseline.recycle();
                 verifyLightDiffusion();
+                // Exercise the new print modes in the release gate, not only the exhaustive suite.
+                stage("Spoti Dither, LED Matrix and Halftone");
+                Bitmap printFixture=Bitmap.createBitmap(64,48,Bitmap.Config.ARGB_8888);
+                for(int y=0;y<48;y++)for(int x=0;x<64;x++)
+                    printFixture.setPixel(x,y,Color.rgb(x*255/63,y*255/47,(x+y)*255/110));
+                Bitmap printOriginal=GpuExporter.render(getTargetContext(),printFixture,new EditorDocument().gpu(false));
+                for(int method=AdjustmentSpec.SPOTI;method<=AdjustmentSpec.HALFTONE;method++){
+                    EditorDocument recipe=new EditorDocument();
+                    AdjustmentSpec.choosePrint(recipe,method);
+                    EditorDocument restored=EditorDocument.fromJson(recipe.toJson());
+                    require(restored.ditherMethod==method&&recipe.same(restored),"Print recipe persistence");
+                    Bitmap printA=GpuExporter.render(getTargetContext(),printFixture,recipe.gpu(false));
+                    Bitmap printB=GpuExporter.render(getTargetContext(),printFixture,restored.gpu(false));
+                    int printChanged=0;
+                    for(int y=0;y<48;y++)for(int x=0;x<64;x++){
+                        int pixel=printA.getPixel(x,y);
+                        require(pixel==printB.getPixel(x,y),"Print rendering deterministic");
+                        if(pixel!=printOriginal.getPixel(x,y))printChanged++;
+                        if(method==AdjustmentSpec.SPOTI){
+                            int rgb=pixel&0xffffff;
+                            require(rgb==0x0d0222||rgb==0xdf2b6d||rgb==0x30c5d8||rgb==0xd0f9fe,"Cyber Print uses four flat inks");
+                        }
+                    }
+                    require(printChanged>100,"Print mode visibly changes source");
+                    printA.recycle();printB.recycle();
+                }
+                printOriginal.recycle();printFixture.recycle();
                 // Public-domain portrait of Grace Hopper by James S. Davis, U.S. Navy,
                 // NH 96919-KN. JPEG from Matplotlib's sample_data; installed only in the test APK.
                 Bitmap editorPhoto;
